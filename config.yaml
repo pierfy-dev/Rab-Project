@@ -268,6 +268,37 @@ hovers:
       i++;
       ```
 
+    "push": |
+      **push — array method**
+
+      Adds a value at the end of an `open` array. The program stops if it is full.
+
+      ```rab
+      open i32[3] a = [1];
+      a.push(2);
+      ```
+
+    "pop": |
+      **pop — array method**
+
+      Removes the last value and returns it. The program stops if the array is empty.
+
+      ```rab
+      open i32[3] a = [1, 2];
+      i32 last = a.pop();
+      ```
+
+    "length": |
+      **length — built-in function**
+
+      How many elements are in the array now, not its maximum size.
+
+      ```rab
+      i32[6] a = [1, 2];
+      print(length(a));      // 2
+      print(a.length());     // 2
+      ```
+
     "bool": |
       **bool — boolean**
 
@@ -788,6 +819,37 @@ hovers:
 
       ```rab
       i++;
+      ```
+
+    "push": |
+      **push — metodo degli array**
+
+      Aggiunge un valore in fondo a un array `open`. Se è pieno il programma si ferma.
+
+      ```rab
+      open i32[3] a = [1];
+      a.push(2);
+      ```
+
+    "pop": |
+      **pop — metodo degli array**
+
+      Toglie l'ultimo valore e lo restituisce. Se l'array è vuoto il programma si ferma.
+
+      ```rab
+      open i32[3] a = [1, 2];
+      i32 last = a.pop();
+      ```
+
+    "length": |
+      **length — funzione integrata**
+
+      Quanti elementi ci sono adesso nell'array, non la sua dimensione massima.
+
+      ```rab
+      i32[6] a = [1, 2];
+      print(length(a));      // 2
+      print(a.length());     // 2
       ```
 
     "bool": |

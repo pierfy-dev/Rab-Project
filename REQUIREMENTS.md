@@ -64,6 +64,7 @@ npm install
 - Istruzioni `if`, `else`, `while`, `for`, `return`.
 - Operazioni aritmetiche, confronto e logica.
 - Output tramite `print`.
+- Array a capacità fissa con `push`, `pop` e `length` (`length(a)` oppure `a.length()`).
 - Operatori `<=`, `>=`, `+=`, `-=`, `++`.
 - Conversioni tra tipi numerici.
 - Errori di compilazione con riga e colonna.
@@ -72,7 +73,8 @@ npm install
 ## Limitazioni conosciute
 
 - Non sono presenti stringhe come tipo del linguaggio.
-- Non sono presenti array, strutture dati o puntatori.
+- Non sono presenti strutture dati definite dall'utente o puntatori.
+- Gli array non si possono passare alle funzioni.
 - Non sono presenti moduli o package.
 - Non è presente una libreria standard estesa.
 - Non è presente ancora un sistema di eccezioni.
@@ -149,6 +151,7 @@ npm install
 - `if`, `else`, `while`, `for` and `return` statements.
 - Arithmetic, comparison and logical operations.
 - Output through `print`.
+- Fixed capacity arrays with `push`, `pop` and `length` (`length(a)` or `a.length()`).
 - `<=`, `>=`, `+=`, `-=`, `++` operators.
 - Conversions between numeric types.
 - Compile errors with line and column.
@@ -157,7 +160,8 @@ npm install
 ## Known limitations
 
 - Strings are not currently supported as a language type.
-- Arrays, data structures and pointers are not supported.
+- User-defined data structures and pointers are not supported.
+- Arrays cannot be passed to functions.
 - Modules and packages are not supported.
 - There is no extensive standard library.
 - There is no exception system.

@@ -171,12 +171,27 @@ class Parser:
 
         if word in ("open", "locked") + TYPE_NAMES:
             mode = self.advance().text if word in ("open", "locked") else "locked"
-            var_type, name = self.type(), self.name()
+            var_type = self.type()
+
+            if self.accept("["):
+                return self.array_declaration(mode, var_type)
+
+            name = self.name()
             self.expect("=")
 
             return ("declare", mode, var_type, name, self.expression())
         
         name = self.name()
+
+        if self.accept("["):
+            return self.element_assignment(name)
+
+        if self.accept("."):
+            node = self.method(name)
+
+            if node[0] == "length":
+                self.error("'='")
+            return node
 
         if self.accept("="):
             return ("assign", name, self.expression())
@@ -203,6 +218,71 @@ class Parser:
         if self.accept("("):
             return ("call", name, self.comma_list(self.expression))
         self.error(t("or_call"))
+
+    def array_declaration(self, mode, var_type):
+# legge per esempio: i32[6] numbers = [1, 2, 3]
+#
+# ------ en
+#
+# reads for example: i32[6] numbers = [1, 2, 3]
+        if self.peek().kind != "NUMBER":
+            self.error(t("a_size"))
+        size = int(self.advance().text)
+
+        self.expect("]")
+        name = self.name()
+        self.expect("=")
+        self.expect("[")
+
+        values = []
+
+        if not self.accept("]"):
+            values.append(self.expression())
+
+            while self.accept(","):
+                values.append(self.expression())
+            self.expect("]")
+
+        return ("array", mode, var_type, size, name, values)
+
+    def element_assignment(self, name):
+        index = self.expression()
+        self.expect("]")
+        operator = self.peek()
+
+        if operator.text not in ("=", "+=", "-=", "++"):
+            self.error("'='")
+        self.advance()
+
+        if operator.text == "++":
+            value = locate(("number", 1), operator)
+        else:
+            value = self.expression()
+
+        return ("set_index", name, index, operator.text, value)
+
+    def method(self, name):
+# numbers.push(x), numbers.pop() e numbers.length()
+#
+# ------ en
+#
+# numbers.push(x), numbers.pop() and numbers.length()
+        word = self.peek().text
+
+        if word not in ("push", "pop", "length"):
+            self.error("'push', 'pop' / 'length'")
+        self.advance()
+
+        self.expect("(")
+
+        if word in ("pop", "length"):
+            self.expect(")")
+            return (word, name)
+
+        value = self.expression()
+        self.expect(")")
+
+        return ("push", name, value)
 
     def if_statement(self):
         condition, then = self.condition(), self.block()
@@ -296,8 +376,31 @@ class Parser:
         if token.kind == "NAME":
             name = self.advance().text
 
+# length(numbers) fa la stessa cosa di numbers.length()
+#
+# ------ en
+#
+# length(numbers) does the same as numbers.length()
+            if name == "length" and self.accept("("):
+                array_name = self.name()
+                self.expect(")")
+                return ("length", array_name)
+
             if self.accept("("):
                 return ("call", name, self.comma_list(self.expression))
+
+            if self.accept("["):
+                index = self.expression()
+                self.expect("]")
+                return ("index", name, index)
+
+            if self.accept("."):
+                node = self.method(name)
+
+                if node[0] == "push":
+                    self.error(t("a_value"))
+                return node
+
             return ("variable", name)
         
         if self.accept("("):

@@ -11,6 +11,7 @@ import math
 import struct
 
 from .i18n import position, t
+from .parser import Node
 
 INTS = {f"{sign}{bits}": bits for sign in "iu" for bits in (8, 16, 32, 64, 128)}
 
@@ -91,6 +92,9 @@ def add_position(error, node):
     return located
 
 
+MAX_ARRAY_BYTES = 65536
+
+
 def integer_limits(var_type):
     bits = INTS[var_type]
 
@@ -138,6 +142,7 @@ class Compiler:
     def __init__(self):
         self.functions = {}
         self.counter = 0
+        self.arrays = {}
 
     def new(self, prefix):
         self.counter += 1
@@ -174,7 +179,7 @@ class Compiler:
         for node in functions:
             _, return_type, name, params, _ = node
 
-            if name == "print" or name in self.functions:
+            if name in ("print", "length") or name in self.functions:
                 error = CompileError(t("bad_function_name", name=name))
                 raise add_position(error, node)
             self.functions[name] = (return_type, [t for t, _ in params])
@@ -192,6 +197,9 @@ class Compiler:
             string_constant("overflow", t("run_overflow")),
             string_constant("division", t("run_division")),
             string_constant("conversion", t("run_conversion")),
+            string_constant("index", t("run_index")),
+            string_constant("full", t("run_full")),
+            string_constant("empty", t("run_empty")),
             'declare double @llvm.trunc.f64(double)',
         ]
         for bits in (8, 16, 32, 64, 128):
@@ -290,12 +298,27 @@ class Compiler:
         elif kind == "assign":
             var_type, mode, pointer = self.lookup(scope, node[1])
 
+            if "[" in var_type:
+                raise CompileError(t("array_as_value", name=node[1]))
+
             if mode == "locked":
                 raise CompileError(t("is_locked", name=node[1]))
             
             value_type, value = self.expression(node[2], scope, var_type)
             self.check(value_type, var_type, f"'{node[1]}'")
             self.emit(f"store {TYPES[var_type]} {value}, ptr {pointer}")
+
+        elif kind == "array":
+            self.declare_array(node, scope)
+
+        elif kind == "set_index":
+            self.set_element(node, scope)
+
+        elif kind == "push":
+            self.push(node, scope)
+
+        elif kind == "pop":
+            self.expression(node, scope)
 
         elif kind == "return":
             value_type, value = self.expression(node[1], scope, self.return_type)
@@ -424,10 +447,29 @@ class Compiler:
         
         if kind == "variable":
             var_type, _, pointer = self.lookup(scope, node[1])
+
+            if "[" in var_type:
+                raise CompileError(t("array_as_value", name=node[1]))
             return var_type, self.value(f"load {TYPES[var_type]}, ptr {pointer}")
         
         if kind == "call":
             return self.call(node[1], node[2], scope)
+
+        if kind == "index":
+            element, _, pointer, size, length = self.array(scope, node[1])
+            index = self.index_value(node[2], scope)
+            return element, self.load_element(element, pointer, size, length, index)
+
+        if kind == "element":
+            element, _, pointer, size, length = self.array(scope, node[1])
+            return element, self.load_element(element, pointer, size, length, node[2])
+
+        if kind == "length":
+            length = self.array(scope, node[1])[4]
+            return "i32", self.value(f"load i32, ptr {length}")
+
+        if kind == "pop":
+            return self.pop(node[1], scope)
 
         if kind == "!":
             value_type, value = self.expression(node[1], scope)
@@ -484,6 +526,137 @@ class Compiler:
             operation = prefix + ("div" if kind == "/" else "rem")
             return left_type, self.value(f"{operation} {llvm} {left}, {right}")
         return left_type, self.arithmetic(kind, left_type, left, right)
+
+    def declare_array(self, node, scope):
+# riserva lo spazio per tutti gli elementi e tiene il conto
+# di quanti sono usati
+#
+# ------ en
+#
+# reserves room for every element and keeps count
+# of how many are in use
+        _, mode, element, size, name, values = node
+
+        if name in scope:
+            raise CompileError(t("name_used", name=name))
+
+        item_bytes = 1 if element == "bool" else int(element[1:]) // 8
+
+        if not 1 <= size <= MAX_ARRAY_BYTES // item_bytes:
+            raise CompileError(t("bad_size", size=size, limit=MAX_ARRAY_BYTES // item_bytes))
+
+        if len(values) > size:
+            raise CompileError(t("too_many", count=len(values), size=size))
+
+        results = []
+
+        for expr in values:
+            value_type, value = self.expression(expr, scope, element)
+            self.check(value_type, element, f"'{name}'")
+            results.append(value)
+
+        pointer = "%" + self.new("v")
+        length = "%" + self.new("n")
+        self.allocas.append(f"  {pointer} = alloca [{size} x {TYPES[element]}]")
+        self.allocas.append(f"  {length} = alloca i32")
+
+        for position_in_array, value in enumerate(results):
+            slot = self.slot(element, pointer, size, position_in_array)
+            self.emit(f"store {TYPES[element]} {value}, ptr {slot}")
+
+        self.emit(f"store i32 {len(results)}, ptr {length}")
+
+        self.arrays[pointer] = (size, length)
+        scope[name] = (f"{element}[{size}]", mode, pointer)
+
+    def array(self, scope, name):
+        var_type, mode, pointer = self.lookup(scope, name)
+
+        if "[" not in var_type:
+            raise CompileError(t("not_array", name=name))
+
+        size, length = self.arrays[pointer]
+        return var_type.split("[")[0], mode, pointer, size, length
+
+    def open_array(self, scope, name):
+        element, mode, pointer, size, length = self.array(scope, name)
+
+        if mode == "locked":
+            raise CompileError(t("is_locked", name=name))
+        return element, pointer, size, length
+
+    def slot(self, element, pointer, size, index):
+        return self.value(f"getelementptr [{size} x {TYPES[element]}], "
+                          f"ptr {pointer}, i32 0, i32 {index}")
+
+    def index_value(self, node, scope):
+        source, value = self.expression(node, scope)
+
+        if source not in INTS:
+            raise CompileError(t("need_number", operator="[]", found=source))
+
+        if INTS[source] < 128:
+            extend = "sext" if source[0] == "i" else "zext"
+            value = self.value(f"{extend} {TYPES[source]} {value} to i128")
+        return value
+
+    def checked_slot(self, element, pointer, size, length, index):
+# ferma il programma se l'indice è fuori dai limiti
+#
+# ------ en
+#
+# stops the program if the index is out of bounds
+        used = self.value(f"load i32, ptr {length}")
+        wide = self.value(f"zext i32 {used} to i128")
+        self.panic_if(self.value(f"icmp uge i128 {index}, {wide}"), "index")
+
+        small = self.value(f"trunc i128 {index} to i32")
+        return self.slot(element, pointer, size, small)
+
+    def load_element(self, element, pointer, size, length, index):
+        slot = self.checked_slot(element, pointer, size, length, index)
+        return self.value(f"load {TYPES[element]}, ptr {slot}")
+
+    def set_element(self, node, scope):
+        _, name, index_node, operator, value_node = node
+        element, pointer, size, length = self.open_array(scope, name)
+        index = self.index_value(index_node, scope)
+
+        if operator != "=":
+            current = Node(("element", name, index))
+            value_node = Node((operator[0], current, value_node))
+
+        value_type, value = self.expression(value_node, scope, element)
+        self.check(value_type, element, f"'{name}'")
+
+        slot = self.checked_slot(element, pointer, size, length, index)
+        self.emit(f"store {TYPES[element]} {value}, ptr {slot}")
+
+    def push(self, node, scope):
+        _, name, expr = node
+        element, pointer, size, length = self.open_array(scope, name)
+
+        value_type, value = self.expression(expr, scope, element)
+        self.check(value_type, element, f"'{name}'")
+
+        used = self.value(f"load i32, ptr {length}")
+        self.panic_if(self.value(f"icmp sge i32 {used}, {size}"), "full")
+
+        slot = self.slot(element, pointer, size, used)
+        self.emit(f"store {TYPES[element]} {value}, ptr {slot}")
+        self.emit(f"store i32 {self.value(f'add i32 {used}, 1')}, ptr {length}")
+
+    def pop(self, name, scope):
+        element, pointer, size, length = self.open_array(scope, name)
+
+        used = self.value(f"load i32, ptr {length}")
+        self.panic_if(self.value(f"icmp eq i32 {used}, 0"), "empty")
+
+        last = self.value(f"sub i32 {used}, 1")
+        self.emit(f"store i32 {last}, ptr {length}")
+
+        slot = self.slot(element, pointer, size, last)
+        return element, self.value(f"load {TYPES[element]}, ptr {slot}")
 
     def convert(self, target, node, scope):
 # converte un numero in un altro tipo; se il valore non ci sta,

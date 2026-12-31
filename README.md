@@ -83,6 +83,20 @@ i32 main() {
 
 I tipi non si mescolano. Un decimale si scrive con il punto (`2.0`).
 
+**Array**
+
+```cpp
+open i32[6] numbers = [1, 2, 3, 4, 5];
+
+numbers.push(6);
+numbers[0] = 10;
+print(length(numbers));   // 6
+print(numbers.length());  // 6
+print(numbers.pop());     // 6
+```
+
+Il numero tra quadre è la capacità massima. Il programma si ferma se l'indice è fuori dai limiti, se si fa `push` su un array pieno o `pop` su uno vuoto. Un array `locked` non si può modificare. Limite: 64 KB per array; non si possono ancora passare alle funzioni.
+
 **Operatori**, dalla priorità più bassa: `||`, poi `&&`, `== !=`, `< > <= >=`, `+ -`, `* / %`, infine `!` e `-` davanti a un valore.
 
 **Istruzioni:** `if` / `else if` / `else`, `while`, `for (inizio; condizione; passo)`, `return`, `print(valore)`.
@@ -140,7 +154,7 @@ rab/
 
 ### Limiti attuali
 
-- Mancano array, `struct`, stringhe, ownership e moduli.
+- Mancano `struct`, stringhe, ownership e moduli.
 - La ricorsione troppo profonda non è controllata.
 
 ### Licenza
@@ -230,6 +244,20 @@ i32 main() {
 
 Types do not mix. A decimal number needs a point (`2.0`).
 
+**Arrays**
+
+```cpp
+open i32[6] numbers = [1, 2, 3, 4, 5];
+
+numbers.push(6);
+numbers[0] = 10;
+print(length(numbers));   // 6
+print(numbers.length());  // 6
+print(numbers.pop());     // 6
+```
+
+The number in brackets is the maximum capacity. The program stops on an index out of bounds, on `push` to a full array or `pop` from an empty one. A `locked` array cannot be changed. Limit: 64 KB per array; arrays cannot be passed to functions yet.
+
 **Operators**, from lowest precedence: `||`, then `&&`, `== !=`, `< > <= >=`, `+ -`, `* / %`, and finally `!` and `-` in front of a value.
 
 **Statements:** `if` / `else if` / `else`, `while`, `for (start; condition; step)`, `return`, `print(value)`.
@@ -287,7 +315,7 @@ rab/
 
 ### Current limitations
 
-- No arrays, `struct`, strings, ownership or modules yet.
+- No `struct`, strings, ownership or modules yet.
 - Very deep recursion is not checked.
 
 ### License

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from rabc.compiler import CompileError
 from rabc.driver import build
+from rabc.parser import ParseError
 
 
 SAMPLE = """
@@ -141,6 +142,37 @@ class CompilerTest(unittest.TestCase):
         for code in ("print(u8(300));", "print(i32(true));"):
             with self.assertRaises(CompileError):
                 run(main(code))
+
+    def test_arrays(self):
+        code = main("open i32[6] a = [1, 2, 3, 4, 5]; a.push(6); print(length(a)); print(a.length());"
+                    "a[0] = 10; a[1] += 5; a[2]++; a[3] -= 1; print(a[0] + a[1] + a[2] + a[3]);"
+                    "print(a.pop()); a.pop(); print(a.length());"
+                    "u8[3] b = [200]; print(b[0]); open bool[2] c = []; c.push(true); print(c[0]);"
+                    "open i32 sum = 0; for (open i32 i = 0; i < length(a); i++) { sum += a[i]; };"
+                    "print(sum);"
+                    "for (open i32 n = 0; n < 2; n++) { open i8[1] d = []; d.push(1); };")
+        self.assertEqual(run(code).stdout.split(),
+                         ["6", "6", "24", "6", "4", "200", "true", "24"])
+
+    def test_array_runtime_errors(self):
+        for code in ("i32[6] a = [1]; print(a[1]);", "i32[6] a = [1]; print(a[-1]);",
+                     "open i32[1] a = [1]; a.push(2);", "open i32[1] a = []; a.pop();",
+                     "open i32[2] a = [1]; a[1] = 3;", "open i32[2] a = [1]; a[0] += a.pop();",
+                     "i32[2] a = [1]; u128 i = 340282366920938463463374607431768211455; print(a[i]);"):
+            self.assertEqual(run(main(code)).returncode, 101, code)
+
+    def test_array_compile_errors(self):
+        for code in ("i32[2] a = [1]; a.push(2);", "i32[2] a = [1]; a[0] = 2;",
+                     "i32[2] a = [1]; print(a.pop());", "i32[1] a = [1, 2];",
+                     "i32[0] a = [];", "i32[100000] a = [];", "i32[2] a = [true];",
+                     "open i32[2] a = [1]; print(a);", "i32 x = 1; print(x[0]);",
+                     "i32[2] a = [1]; i32 b = a;", "i32 x = 1; print(length(x));", "i32[2] a = [1]; print(a[true]);"):
+            with self.assertRaises(CompileError):
+                run(main(code))
+
+    def test_length_needs_parentheses(self):
+        with self.assertRaises(ParseError):
+            run(main("i32[2] a = [1]; print(a.length);"))
 
     def test_missing_return(self):
         with self.assertRaises(CompileError):

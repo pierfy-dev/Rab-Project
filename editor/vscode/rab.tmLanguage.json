@@ -28,7 +28,7 @@
     },
     {
       "name": "support.function.rab",
-      "match": "\\bprint\\b(?=\\s*\\()"
+      "match": "\\b(print|push|pop|length)\\b(?=\\s*\\()"
     },
     {
       "name": "entity.name.function.rab",
@@ -36,7 +36,7 @@
     },
     {
       "name": "keyword.operator.rab",
-      "match": "==|!=|<=|>=|\\+\\+|\\+=|-=|&&|\\|\\||[-+*/%<>=!]"
+      "match": "==|!=|<=|>=|\\+\\+|\\+=|-=|&&|\\|\\||[-+*/%<>=!.]"
     }
   ]
 }
