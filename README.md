@@ -1,6 +1,6 @@
 # Rab
 
-[Italiano](#italiano) · [English](#english)
+[Italiano](#italiano) · [English](#english) — [Changelog](CHANGELOG.md)
 
 ## Italiano
 
