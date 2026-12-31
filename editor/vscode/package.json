@@ -1,0 +1,41 @@
+{
+  "name": "rab",
+  "displayName": "Rab",
+  "description": "Highlighting and hovers for the Rab language",
+  "version": "0.7.0",
+  "publisher": "rab-local",
+  "engines": {
+    "vscode": "^1.60.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "rab",
+        "aliases": [
+          "Rab"
+        ],
+        "extensions": [
+          ".rab"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "rab",
+        "scopeName": "source.rab",
+        "path": "./rab.tmLanguage.json"
+      }
+    ]
+  },
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:rab"
+  ],
+  "dependencies": {
+    "js-yaml": "^4.1.0"
+  }
+}

@@ -1,0 +1,89 @@
+// Restituisce il valore assoluto di un numero intero.
+// Returns the absolute value of an integer.
+i32 absolute(i32 value) {
+    if (value < 0) {
+        return -value;
+    } else {
+        return value;
+    };
+};
+
+// Somma due numeri interi e restituisce il risultato.
+// Adds two integers and returns the result.
+i32 sum(i32 first, i32 second) {
+    return first + second;
+};
+
+// Restituisce il maggiore tra due numeri.
+// Returns the larger of two numbers.
+i32 maximum(i32 first, i32 second) {
+    if (first > second) {
+        return first;
+    } else {
+        return second;
+    };
+};
+
+// Restituisce true se il numero e divisibile per 2.
+// Returns true if the number is divisible by 2.
+bool is_even(i32 value) {
+    return value % 2 == 0;
+};
+
+i32 main() {
+    // Dichiarazione: locked rende la variabile non riassegnabile.
+    // Declaration: locked variables cannot be reassigned.
+    i16 small = 1000;
+    u16 natural = 60000;
+    f16 ratio = 1.5;
+    f32 scale = -2.5;
+    f64 pi = 3.141592653589793;
+
+    // Richiama le funzioni definite prima di main.
+    // Calls the functions defined before main.
+    print(absolute(-12));
+    print(maximum(7, 12));
+    print(small);
+    print(natural);
+    print(ratio);
+    print(scale);
+    print(pi);
+
+    // open permette di modificare una variabile con l'operatore =.
+    // open allows a variable to be modified with the = operator.
+    open i32 i = 0;
+    open i32 total = 0;
+
+    // Il ciclo while continua finche i resta minore di 5.
+    // The while loop continues while i remains less than 5.
+    while (i < 5) {
+        // Stampa solo i numeri pari.
+        // Prints only even numbers.
+        if (is_even(i)) {
+            print(i);
+        };
+        total = sum(total, i);
+        i = i + 1;
+    };
+    print(total);
+
+    // for ha inizializzazione, condizione e incremento.
+    // for has initialization, condition and increment.
+    for (open i32 n = 1; n < 4; n = n + 1) {
+        print(n * n);
+    };
+
+    // Gli operatori decimali supportano addizione e moltiplicazione.
+    // Decimal values support addition and multiplication.
+    open f16 doubled = ratio * 2.0;
+    doubled = doubled + ratio;
+    print(doubled);
+
+    // && e || evitano di valutare il secondo operando quando non necessario.
+    // && and || avoid evaluating the second operand when unnecessary.
+    print(false && 1 / 0 == 0);
+    print(true || 1 / 0 == 0);
+    print(is_even(10));
+
+    return 0;
+};

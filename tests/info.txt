@@ -1,0 +1,31 @@
+# Questa cartella contiene i test automatici del progetto Rab.
+
+test_parser.py verifica che il parser trasformi correttamente il codice .rab
+nell'albero sintattico, controllando operatori, istruzioni e errori sintattici.
+
+test_compiler.py verifica che il compilatore generi ed esegua correttamente i
+programmi .rab, controllando tipi, cicli, funzioni, overflow, divisioni per
+zero e messaggi di errore nelle lingue supportate.
+
+Gli eseguibili e i file LLVM temporanei vengono creati solo durante i test
+e cancellati automaticamente.
+
+Per avviare tutti i test:
+python -m unittest
+
+# ------ en
+
+# This folder contains the automatic tests for the Rab project.
+
+test_parser.py verifies that the parser correctly converts .rab code into a
+syntax tree, checking operators, statements and syntax errors.
+
+test_compiler.py verifies that the compiler correctly generates and runs
+.rab programs, checking types, loops, functions, overflow, division by zero
+and error messages in the supported languages.
+
+Temporary executables and LLVM files are created only during tests and are
+automatically deleted.
+
+To run all tests:
+python -m unittest

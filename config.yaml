@@ -1,0 +1,962 @@
+# Rab configuration.
+# lang: en, it, or auto to follow your system.
+lang: auto
+
+# hovers: the texts shown in VS Code, one group per language. Edit them freely.
+hovers:
+  en:
+    "open": |
+      **open — modifier**
+
+      Declares a variable that **can be changed**.
+
+      ```rab
+      open i32 score = 0;
+      score = score + 10;
+      ```
+
+    "locked": |
+      **locked — modifier**
+
+      Declares a variable that **cannot be changed**. Assigning to it again is a compile error.
+
+      ```rab
+      locked i32 lives = 3;
+      ```
+
+      ---
+      It is the default: `i32 x = 5;` means `locked i32 x = 5;`.
+
+    "i8": |
+      **i8 — 8 bit integer**
+
+      **Positive, negative** and zero whole numbers.
+
+      | Minimum | Maximum | Memory |
+      |---:|---:|:---:|
+      | -128 | 127 | 1 byte |
+
+      ```rab
+      i8 value = -42;
+      ```
+
+      ---
+      Going outside these limits is not allowed: you get a compile or overflow error. If you do not need negatives, `u8` reaches twice as high.
+
+    "i16": |
+      **i16 — 16 bit integer**
+
+      **Positive, negative** and zero whole numbers.
+
+      | Minimum | Maximum | Memory |
+      |---:|---:|:---:|
+      | -32,768 | 32,767 | 2 bytes |
+
+      ```rab
+      i16 value = -42;
+      ```
+
+      ---
+      Going outside these limits is not allowed: you get a compile or overflow error. If you do not need negatives, `u16` reaches twice as high.
+
+    "i32": |
+      **i32 — 32 bit integer**
+
+      **Positive, negative** and zero whole numbers.
+
+      | Minimum | Maximum | Memory |
+      |---:|---:|:---:|
+      | -2,147,483,648 | 2,147,483,647 | 4 bytes |
+
+      ```rab
+      i32 value = -42;
+      ```
+
+      ---
+      Going outside these limits is not allowed: you get a compile or overflow error. If you do not need negatives, `u32` reaches twice as high.
+
+    "i64": |
+      **i64 — 64 bit integer**
+
+      **Positive, negative** and zero whole numbers.
+
+      | Minimum | Maximum | Memory |
+      |---:|---:|:---:|
+      | -9,223,372,036,854,775,808 | 9,223,372,036,854,775,807 | 8 bytes |
+
+      ```rab
+      i64 value = -42;
+      ```
+
+      ---
+      Going outside these limits is not allowed: you get a compile or overflow error. If you do not need negatives, `u64` reaches twice as high.
+
+    "i128": |
+      **i128 — 128 bit integer**
+
+      **Positive, negative** and zero whole numbers.
+
+      | Minimum | Maximum | Memory |
+      |---:|---:|:---:|
+      | -170,141,183,460,469,231,731,687,303,715,884,105,728 | 170,141,183,460,469,231,731,687,303,715,884,105,727 | 16 bytes |
+
+      ```rab
+      i128 value = -42;
+      ```
+
+      ---
+      Going outside these limits is not allowed: you get a compile or overflow error. If you do not need negatives, `u128` reaches twice as high.
+
+    "u8": |
+      **u8 — 8 bit natural number**
+
+      Whole numbers **from zero up**: it can never be negative.
+
+      | Minimum | Maximum | Memory |
+      |---:|---:|:---:|
+      | 0 | 255 | 1 byte |
+
+      ```rab
+      u8 value = 200;
+      ```
+
+      ---
+      Going outside these limits is not allowed: you get a compile or overflow error. If you need negatives, use `i8`.
+
+    "u16": |
+      **u16 — 16 bit natural number**
+
+      Whole numbers **from zero up**: it can never be negative.
+
+      | Minimum | Maximum | Memory |
+      |---:|---:|:---:|
+      | 0 | 65,535 | 2 bytes |
+
+      ```rab
+      u16 value = 200;
+      ```
+
+      ---
+      Going outside these limits is not allowed: you get a compile or overflow error. If you need negatives, use `i16`.
+
+    "u32": |
+      **u32 — 32 bit natural number**
+
+      Whole numbers **from zero up**: it can never be negative.
+
+      | Minimum | Maximum | Memory |
+      |---:|---:|:---:|
+      | 0 | 4,294,967,295 | 4 bytes |
+
+      ```rab
+      u32 value = 200;
+      ```
+
+      ---
+      Going outside these limits is not allowed: you get a compile or overflow error. If you need negatives, use `i32`.
+
+    "u64": |
+      **u64 — 64 bit natural number**
+
+      Whole numbers **from zero up**: it can never be negative.
+
+      | Minimum | Maximum | Memory |
+      |---:|---:|:---:|
+      | 0 | 18,446,744,073,709,551,615 | 8 bytes |
+
+      ```rab
+      u64 value = 200;
+      ```
+
+      ---
+      Going outside these limits is not allowed: you get a compile or overflow error. If you need negatives, use `i64`.
+
+    "u128": |
+      **u128 — 128 bit natural number**
+
+      Whole numbers **from zero up**: it can never be negative.
+
+      | Minimum | Maximum | Memory |
+      |---:|---:|:---:|
+      | 0 | 340,282,366,920,938,463,463,374,607,431,768,211,455 | 16 bytes |
+
+      ```rab
+      u128 value = 200;
+      ```
+
+      ---
+      Going outside these limits is not allowed: you get a compile or overflow error. If you need negatives, use `i128`.
+
+    "f16": |
+      **f16 — decimal number**
+
+      16 bit decimal number with about **3 digits** of precision.
+
+      ```rab
+      f16 ratio = 0.5;
+      ```
+
+      ---
+      It does not mix with other types.
+
+    "f32": |
+      **f32 — decimal number**
+
+      32 bit decimal number with about **7 digits** of precision.
+
+      ```rab
+      f32 half = 0.5;
+      ```
+
+      ---
+      It does not mix with other types.
+
+    "f64": |
+      **f64 — decimal number**
+
+      64 bit decimal number with about **15 digits** of precision.
+
+      ```rab
+      f64 pi = 3.141592653589793;
+      ```
+
+      ---
+      It does not mix with other types.
+
+    "bool": |
+      **bool — boolean**
+
+      A logical value: `true` or `false`.
+
+      ```rab
+      bool ready = false;
+      ```
+
+    "true": |
+      **true — constant**
+
+      The logical value **true**, of type `bool`.
+
+      ```rab
+      open bool running = true;
+      ```
+
+    "false": |
+      **false — constant**
+
+      The logical value **false**, of type `bool`.
+
+      ```rab
+      bool done = false;
+      ```
+
+    "if": |
+      **if — condition**
+
+      Runs the block only when the condition is true.
+
+      ```rab
+      if (x > 0) {
+          print(x);
+      };
+      ```
+
+      ---
+      The condition must be a `bool`.
+
+    "else": |
+      **else — alternative**
+
+      Runs the block when the `if` condition is false.
+
+      ```rab
+      if (x > 0) {
+          print(1);
+      } else if (x < 0) {
+          print(-1);
+      } else {
+          print(0);
+      };
+      ```
+
+    "while": |
+      **while — loop**
+
+      Repeats the block as long as the condition is true.
+
+      ```rab
+      open i32 i = 0;
+      while (i < 3) {
+          i = i + 1;
+      };
+      ```
+
+    "for": |
+      **for — loop**
+
+      It has three parts: **start**, **condition** and **step**.
+
+      ```rab
+      for (open i32 i = 0; i < 10; i = i + 1) {
+          print(i);
+      };
+      ```
+
+      ---
+      The variable only exists inside the loop and must be `open` to be updated.
+
+    "return": |
+      **return — statement**
+
+      Ends the function and returns a value of the declared type.
+
+      ```rab
+      return 0;
+      ```
+
+      ---
+      Every path of a function must end with a `return`.
+
+    "print": |
+      **print(value) — built-in function**
+
+      Prints a number or a `bool` followed by a new line.
+
+      ```rab
+      print(42);
+      print(true);
+      ```
+
+      ---
+      It takes exactly one value and returns nothing.
+
+    "main": |
+      **i32 main() — entry point**
+
+      The function where the program starts. Its return value is the exit code.
+
+      ```rab
+      i32 main() {
+          return 0;
+      };
+      ```
+
+      ---
+      It is required and takes no parameters.
+
+    "=": |
+      **= — assignment**
+
+      Gives a new value to an `open` variable, or the first value in a declaration.
+
+      ```rab
+      open i32 x = 1;
+      x = 2;
+      ```
+
+    "+": |
+      **+ — addition**
+
+      Adds two numbers of the same type.
+
+      ```rab
+      i32 t = 2 + 3;
+      ```
+
+      ---
+      With integers, the program stops on overflow.
+
+    "-": |
+      **- — subtraction and negation**
+
+      Subtracts two numbers of the same type, or changes the sign of a value.
+
+      ```rab
+      i32 a = 10 - 4;
+      i32 b = -a;
+      ```
+
+      ---
+      With integers, the program stops on overflow.
+
+    "*": |
+      **\* — multiplication**
+
+      Multiplies two numbers of the same type.
+
+      ```rab
+      i32 p = 6 * 7;
+      ```
+
+      ---
+      With integers, the program stops on overflow.
+
+    "/": |
+      **/ — division**
+
+      Divides two numbers of the same type. Between integers the decimals are dropped.
+
+      ```rab
+      i32 q = 7 / 2;    // 3
+      ```
+
+      ---
+      Between integers, dividing by zero stops the program.
+
+    "%": |
+      **% — remainder**
+
+      The remainder of a division.
+
+      ```rab
+      i32 r = 7 % 2;    // 1
+      ```
+
+      ---
+      Between integers the divisor cannot be zero. The sign follows the dividend.
+
+    "==": |
+      **== — equal**
+
+      True when two values of the same type are equal.
+
+      ```rab
+      bool same = 2 == 2;
+      ```
+
+    "!=": |
+      **!= — not equal**
+
+      True when two values of the same type are different.
+
+      ```rab
+      bool other = 2 != 3;
+      ```
+
+    "<": |
+      **< — less than**
+
+      True when the first number is smaller than the second.
+
+      ```rab
+      bool small = 2 < 3;
+      ```
+
+    ">": |
+      **> — greater than**
+
+      True when the first number is larger than the second.
+
+      ```rab
+      bool big = 3 > 2;
+      ```
+
+    "&&": |
+      **&& — logical and**
+
+      True when **both** conditions are true.
+
+      ```rab
+      bool ok = true && false;
+      ```
+
+      ---
+      If the first is false, the second is not evaluated.
+
+    "||": |
+      **|| — logical or**
+
+      True when **at least one** condition is true.
+
+      ```rab
+      bool ok = true || false;
+      ```
+
+      ---
+      If the first is true, the second is not evaluated.
+
+    "!": |
+      **! — logical not**
+
+      Inverts a `bool`.
+
+      ```rab
+      bool no = !true;
+      ```
+
+  it:
+    "open": |
+      **open — modificatore**
+
+      Dichiara una variabile **modificabile**.
+
+      ```rab
+      open i32 score = 0;
+      score = score + 10;
+      ```
+
+    "locked": |
+      **locked — modificatore**
+
+      Dichiara una variabile **non modificabile**. Riassegnarla è un errore di compilazione.
+
+      ```rab
+      locked i32 lives = 3;
+      ```
+
+      ---
+      Valore predefinito: `i32 x = 5;` equivale a `locked i32 x = 5;`.
+
+    "i32": |
+      **i32 — numero intero a 32 bit**
+
+      Numeri interi **positivi, negativi** e zero.
+
+      | Minimo | Massimo | Memoria |
+      |---:|---:|:---:|
+      | -2.147.483.648 | 2.147.483.647 | 4 byte |
+
+      ```rab
+      i32 value = -42;
+      ```
+
+      ---
+      Fuori da questi limiti il programma non va avanti: errore di compilazione o di overflow. Se i negativi non ti servono, `u32` arriva al doppio.
+
+    "f32": |
+      **f32 — decimale**
+
+      Numero decimale a 32 bit, con circa **7 cifre** di precisione.
+
+      ```rab
+      f32 half = 0.5;
+      ```
+
+      ---
+      Non si mescola con altri tipi.
+
+    "f64": |
+      **f64 — decimale**
+
+      Numero decimale a 64 bit, con circa **15 cifre** di precisione.
+
+      ```rab
+      f64 pi = 3.141592653589793;
+      ```
+
+      ---
+      Non si mescola con altri tipi.
+
+    "i8": |
+      **i8 — numero intero a 8 bit**
+
+      Numeri interi **positivi, negativi** e zero.
+
+      | Minimo | Massimo | Memoria |
+      |---:|---:|:---:|
+      | -128 | 127 | 1 byte |
+
+      ```rab
+      i8 value = -42;
+      ```
+
+      ---
+      Fuori da questi limiti il programma non va avanti: errore di compilazione o di overflow. Se i negativi non ti servono, `u8` arriva al doppio.
+
+    "i16": |
+      **i16 — numero intero a 16 bit**
+
+      Numeri interi **positivi, negativi** e zero.
+
+      | Minimo | Massimo | Memoria |
+      |---:|---:|:---:|
+      | -32.768 | 32.767 | 2 byte |
+
+      ```rab
+      i16 value = -42;
+      ```
+
+      ---
+      Fuori da questi limiti il programma non va avanti: errore di compilazione o di overflow. Se i negativi non ti servono, `u16` arriva al doppio.
+
+    "i64": |
+      **i64 — numero intero a 64 bit**
+
+      Numeri interi **positivi, negativi** e zero.
+
+      | Minimo | Massimo | Memoria |
+      |---:|---:|:---:|
+      | -9.223.372.036.854.775.808 | 9.223.372.036.854.775.807 | 8 byte |
+
+      ```rab
+      i64 value = -42;
+      ```
+
+      ---
+      Fuori da questi limiti il programma non va avanti: errore di compilazione o di overflow. Se i negativi non ti servono, `u64` arriva al doppio.
+
+    "i128": |
+      **i128 — numero intero a 128 bit**
+
+      Numeri interi **positivi, negativi** e zero.
+
+      | Minimo | Massimo | Memoria |
+      |---:|---:|:---:|
+      | -170.141.183.460.469.231.731.687.303.715.884.105.728 | 170.141.183.460.469.231.731.687.303.715.884.105.727 | 16 byte |
+
+      ```rab
+      i128 value = -42;
+      ```
+
+      ---
+      Fuori da questi limiti il programma non va avanti: errore di compilazione o di overflow. Se i negativi non ti servono, `u128` arriva al doppio.
+
+    "u8": |
+      **u8 — numero naturale a 8 bit**
+
+      Numeri interi **da zero in su**: non può essere negativo.
+
+      | Minimo | Massimo | Memoria |
+      |---:|---:|:---:|
+      | 0 | 255 | 1 byte |
+
+      ```rab
+      u8 value = 200;
+      ```
+
+      ---
+      Fuori da questi limiti il programma non va avanti: errore di compilazione o di overflow. Se ti servono i negativi, usa `i8`.
+
+    "u16": |
+      **u16 — numero naturale a 16 bit**
+
+      Numeri interi **da zero in su**: non può essere negativo.
+
+      | Minimo | Massimo | Memoria |
+      |---:|---:|:---:|
+      | 0 | 65.535 | 2 byte |
+
+      ```rab
+      u16 value = 200;
+      ```
+
+      ---
+      Fuori da questi limiti il programma non va avanti: errore di compilazione o di overflow. Se ti servono i negativi, usa `i16`.
+
+    "u32": |
+      **u32 — numero naturale a 32 bit**
+
+      Numeri interi **da zero in su**: non può essere negativo.
+
+      | Minimo | Massimo | Memoria |
+      |---:|---:|:---:|
+      | 0 | 4.294.967.295 | 4 byte |
+
+      ```rab
+      u32 value = 200;
+      ```
+
+      ---
+      Fuori da questi limiti il programma non va avanti: errore di compilazione o di overflow. Se ti servono i negativi, usa `i32`.
+
+    "u64": |
+      **u64 — numero naturale a 64 bit**
+
+      Numeri interi **da zero in su**: non può essere negativo.
+
+      | Minimo | Massimo | Memoria |
+      |---:|---:|:---:|
+      | 0 | 18.446.744.073.709.551.615 | 8 byte |
+
+      ```rab
+      u64 value = 200;
+      ```
+
+      ---
+      Fuori da questi limiti il programma non va avanti: errore di compilazione o di overflow. Se ti servono i negativi, usa `i64`.
+
+    "u128": |
+      **u128 — numero naturale a 128 bit**
+
+      Numeri interi **da zero in su**: non può essere negativo.
+
+      | Minimo | Massimo | Memoria |
+      |---:|---:|:---:|
+      | 0 | 340.282.366.920.938.463.463.374.607.431.768.211.455 | 16 byte |
+
+      ```rab
+      u128 value = 200;
+      ```
+
+      ---
+      Fuori da questi limiti il programma non va avanti: errore di compilazione o di overflow. Se ti servono i negativi, usa `i128`.
+
+    "f16": |
+      **f16 — decimale**
+
+      Numero decimale a 16 bit, con circa **3 cifre** di precisione.
+
+      ```rab
+      f16 ratio = 0.5;
+      ```
+
+    "bool": |
+      **bool — booleano**
+
+      Valore logico: `true` oppure `false`.
+
+      ```rab
+      bool ready = false;
+      ```
+
+    "true": |
+      **true — costante**
+
+      Il valore logico **vero**, di tipo `bool`.
+
+      ```rab
+      open bool running = true;
+      ```
+
+    "false": |
+      **false — costante**
+
+      Il valore logico **falso**, di tipo `bool`.
+
+      ```rab
+      bool done = false;
+      ```
+
+    "if": |
+      **if — condizione**
+
+      Esegue il blocco solo se la condizione è vera.
+
+      ```rab
+      if (x > 0) {
+          print(x);
+      };
+      ```
+
+      ---
+      La condizione deve essere un `bool`.
+
+    "else": |
+      **else — alternativa**
+
+      Esegue il blocco quando la condizione di `if` è falsa.
+
+      ```rab
+      if (x > 0) {
+          print(1);
+      } else if (x < 0) {
+          print(-1);
+      } else {
+          print(0);
+      };
+      ```
+
+    "while": |
+      **while — ciclo**
+
+      Ripete il blocco finché la condizione è vera.
+
+      ```rab
+      open i32 i = 0;
+      while (i < 3) {
+          i = i + 1;
+      };
+      ```
+
+    "for": |
+      **for — ciclo**
+
+      Ha tre parti: **inizio**, **condizione** e **passo**.
+
+      ```rab
+      for (open i32 i = 0; i < 10; i = i + 1) {
+          print(i);
+      };
+      ```
+
+      ---
+      La variabile esiste solo nel ciclo e deve essere `open` per poterla aggiornare.
+
+    "return": |
+      **return — istruzione**
+
+      Termina la funzione e restituisce un valore del tipo dichiarato.
+
+      ```rab
+      return 0;
+      ```
+
+      ---
+      Ogni percorso di una funzione deve terminare con un `return`.
+
+    "print": |
+      **print(value) — funzione integrata**
+
+      Stampa un numero o un `bool` e va a capo.
+
+      ```rab
+      print(42);
+      print(true);
+      ```
+
+      ---
+      Accetta un solo valore e non restituisce nulla.
+
+    "main": |
+      **i32 main() — punto di ingresso**
+
+      La funzione da cui parte il programma. Il valore restituito è il codice di uscita.
+
+      ```rab
+      i32 main() {
+          return 0;
+      };
+      ```
+
+      ---
+      È obbligatoria e non ha parametri.
+
+    "=": |
+      **= — assegnazione**
+
+      Assegna un nuovo valore a una variabile `open`, o il valore iniziale in una dichiarazione.
+
+      ```rab
+      open i32 x = 1;
+      x = 2;
+      ```
+
+    "+": |
+      **+ — addizione**
+
+      Somma due numeri dello stesso tipo.
+
+      ```rab
+      i32 t = 2 + 3;
+      ```
+
+      ---
+      Con i numeri interi, in caso di overflow il programma si ferma.
+
+    "-": |
+      **- — sottrazione e negazione**
+
+      Sottrae due numeri dello stesso tipo, oppure cambia segno a un valore.
+
+      ```rab
+      i32 a = 10 - 4;
+      i32 b = -a;
+      ```
+
+      ---
+      Con i numeri interi, in caso di overflow il programma si ferma.
+
+    "*": |
+      **\* — moltiplicazione**
+
+      Moltiplica due numeri dello stesso tipo.
+
+      ```rab
+      i32 p = 6 * 7;
+      ```
+
+      ---
+      Con i numeri interi, in caso di overflow il programma si ferma.
+
+    "/": |
+      **/ — divisione**
+
+      Divide due numeri dello stesso tipo. Tra numeri interi scarta i decimali.
+
+      ```rab
+      i32 q = 7 / 2;    // 3
+      ```
+
+      ---
+      Tra numeri interi, la divisione per zero ferma il programma.
+
+    "%": |
+      **% — resto**
+
+      Resto della divisione.
+
+      ```rab
+      i32 r = 7 % 2;    // 1
+      ```
+
+      ---
+      Tra numeri interi il divisore non può essere zero. Il segno segue il dividendo.
+
+    "==": |
+      **== — uguale**
+
+      Vero se i due valori, dello stesso tipo, sono uguali.
+
+      ```rab
+      bool same = 2 == 2;
+      ```
+
+    "!=": |
+      **!= — diverso**
+
+      Vero se i due valori, dello stesso tipo, sono diversi.
+
+      ```rab
+      bool other = 2 != 3;
+      ```
+
+    "<": |
+      **< — minore**
+
+      Vero se il primo numero è minore del secondo.
+
+      ```rab
+      bool small = 2 < 3;
+      ```
+
+    ">": |
+      **> — maggiore**
+
+      Vero se il primo numero è maggiore del secondo.
+
+      ```rab
+      bool big = 3 > 2;
+      ```
+
+    "&&": |
+      **&& — e logico**
+
+      Vero se **entrambe** le condizioni sono vere.
+
+      ```rab
+      bool ok = true && false;
+      ```
+
+      ---
+      Se la prima è falsa, la seconda non viene valutata.
+
+    "||": |
+      **|| — o logico**
+
+      Vero se **almeno una** condizione è vera.
+
+      ```rab
+      bool ok = true || false;
+      ```
+
+      ---
+      Se la prima è vera, la seconda non viene valutata.
+
+    "!": |
+      **! — negazione logica**
+
+      Inverte un `bool`.
+
+      ```rab
+      bool no = !true;
+      ```

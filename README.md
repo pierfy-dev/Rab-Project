@@ -1,0 +1,291 @@
+# Rab
+
+[Italiano](#italiano) · [English](#english)
+
+## Italiano
+
+Rab è un linguaggio di programmazione sperimentale, compilato in codice nativo tramite LLVM. Ha una sintassi vicina al C++ e punta a velocità e sicurezza. Il compilatore è scritto in Python.
+
+> **Stato:** versione iniziale (0.x). La sintassi può cambiare e non ci sono garanzie di sicurezza. Non usarlo per software importante.
+
+### Requisiti
+
+- [Python 3](https://www.python.org/downloads/)
+- [LLVM](https://llvm.org/) 15 o successivo, con `clang` nel PATH (`winget install LLVM.LLVM`)
+- Solo Windows: Visual Studio Build Tools con "Sviluppo di applicazioni desktop con C++"
+
+### Installazione (Windows)
+
+Aggiungi la cartella `bin` al PATH (cambia il percorso), poi riapri il terminale:
+
+```powershell
+$bin = "C:\path\to\rab\bin"
+$p = [Environment]::GetEnvironmentVariable("Path", "User")
+if ($p -notlike "*$bin*") {
+    [Environment]::SetEnvironmentVariable("Path", "$p;$bin", "User")
+}
+```
+
+Su Linux e macOS usa `python3 main.py` al posto di `rab`.
+
+### Uso
+
+| Comando | Cosa fa |
+|---|---|
+| `rab run file.rab` | compila ed esegue |
+| `rab compile file.rab` | crea solo l'eseguibile |
+| `rab run` / `rab compile` | usa `main.rab` della cartella corrente |
+
+### Primo programma
+
+```cpp
+i32 sum(i32 a, i32 b) {
+    return a + b;
+};
+
+i32 main() {
+    open i32 total = 0;                 // modificabile
+    locked i32 limit = 5;               // non modificabile
+
+    for (open i32 i = 1; i < limit; i = i + 1) {
+        total = sum(total, i);
+    };
+
+    if (total > 5 && total % 2 == 0) {
+        print(total);                   // 10
+    } else {
+        print(0);
+    };
+    return 0;
+};
+```
+
+### Il linguaggio
+
+**Regole di base**
+
+- Il programma parte da `i32 main()`, senza parametri.
+- Ogni istruzione e ogni blocco finiscono con `;`.
+- Il tipo si scrive prima del nome. I commenti iniziano con `//`.
+- Le variabili sono `locked` di default; `open` le rende modificabili.
+- I parametri delle funzioni sono `locked`.
+- Ogni funzione restituisce un valore, con un `return` su tutti i percorsi.
+- Un nome già in uso non si può ridichiarare, nemmeno in un blocco interno.
+
+**Tipi**
+
+| Tipo | Descrizione |
+|---|---|
+| `i8` `i16` `i32` `i64` `i128` | numeri interi |
+| `u8` `u16` `u32` `u64` `u128` | numeri naturali (da zero in su) |
+| `f16` `f32` `f64` | numeri decimali |
+| `bool` | `true` o `false` |
+
+I tipi non si mescolano. Un decimale si scrive con il punto (`2.0`).
+
+**Operatori**, dalla priorità più bassa: `||`, poi `&&`, `== !=`, `< >`, `+ -`, `* / %`, infine `!` e `-` davanti a un valore.
+
+**Istruzioni:** `if` / `else if` / `else`, `while`, `for (inizio; condizione; passo)`, `return`, `print(valore)`.
+
+**Sicurezza:** con i numeri interi, overflow e divisione per zero fermano il programma (codice di uscita 101). I decimali danno invece `inf` o `nan`.
+
+### Configurazione
+
+In cima a `config.yaml`:
+
+```yaml
+lang: en    # en, it oppure auto (segue il sistema)
+```
+
+La lingua vale per errori, messaggi e hover. Gli errori di `clang` restano in inglese. Sotto `hovers:` puoi modificare i testi di VS Code, per ogni lingua.
+
+### VS Code
+
+L'estensione colora i file `.rab` e mostra gli hover. Serve Node.js per crearla:
+
+```
+cd editor/vscode
+npm install
+npx @vscode/vsce package --allow-missing-repository --skip-license -o ../rab.vsix
+code --install-extension ../rab.vsix --force
+```
+
+### Test
+
+```
+python -m unittest
+```
+
+### Struttura
+
+```
+rab/
+├── main.py          punto di ingresso
+├── config.yaml      lingua e hover
+├── bin/rab.cmd      comando rab per Windows
+├── rabc/            il compilatore
+│   ├── lexer.py
+│   ├── parser.py
+│   ├── compiler.py
+│   ├── driver.py
+│   └── i18n.py
+├── tests/
+├── examples/
+└── editor/vscode/   estensione VS Code
+```
+
+### Limiti attuali
+
+- Mancano array, `struct`, stringhe, ownership e moduli.
+- Mancano le conversioni tra tipi e gli operatori `<=` e `>=`.
+- Gli errori su tipi e variabili non indicano riga e colonna.
+- La ricorsione troppo profonda non è controllata.
+
+### Licenza
+
+MIT License — vedi LICENSE.
+
+---
+
+## English
+
+Rab is an experimental programming language, compiled to native code through LLVM. Its syntax is close to C++ and it aims for speed and safety. The compiler is written in Python.
+
+> **Status:** early version (0.x). The syntax may change and there are no safety guarantees. Do not use it for important software.
+
+### Requirements
+
+- [Python 3](https://www.python.org/downloads/)
+- [LLVM](https://llvm.org/) 15 or later, with `clang` in PATH (`winget install LLVM.LLVM`)
+- Windows only: Visual Studio Build Tools with "Desktop development with C++"
+
+### Installation (Windows)
+
+Add the `bin` folder to PATH (change the path), then reopen the terminal:
+
+```powershell
+$bin = "C:\path\to\rab\bin"
+$p = [Environment]::GetEnvironmentVariable("Path", "User")
+if ($p -notlike "*$bin*") {
+    [Environment]::SetEnvironmentVariable("Path", "$p;$bin", "User")
+}
+```
+
+On Linux and macOS use `python3 main.py` instead of `rab`.
+
+### Usage
+
+| Command | What it does |
+|---|---|
+| `rab run file.rab` | build and run |
+| `rab compile file.rab` | only build the executable |
+| `rab run` / `rab compile` | use `main.rab` in the current folder |
+
+### First program
+
+```cpp
+i32 sum(i32 a, i32 b) {
+    return a + b;
+};
+
+i32 main() {
+    open i32 total = 0;                 // can be changed
+    locked i32 limit = 5;               // cannot be changed
+
+    for (open i32 i = 1; i < limit; i = i + 1) {
+        total = sum(total, i);
+    };
+
+    if (total > 5 && total % 2 == 0) {
+        print(total);                   // 10
+    } else {
+        print(0);
+    };
+    return 0;
+};
+```
+
+### The language
+
+**Basic rules**
+
+- The program starts at `i32 main()`, which takes no parameters.
+- Every statement and every block ends with `;`.
+- The type comes before the name. Comments start with `//`.
+- Variables are `locked` by default; `open` makes them changeable.
+- Function parameters are `locked`.
+- Every function returns a value, with a `return` on every path.
+- A name in use cannot be declared again, not even in an inner block.
+
+**Types**
+
+| Type | Description |
+|---|---|
+| `i8` `i16` `i32` `i64` `i128` | integers |
+| `u8` `u16` `u32` `u64` `u128` | natural numbers (from zero up) |
+| `f16` `f32` `f64` | decimal numbers |
+| `bool` | `true` or `false` |
+
+Types do not mix. A decimal number needs a point (`2.0`).
+
+**Operators**, from lowest precedence: `||`, then `&&`, `== !=`, `< >`, `+ -`, `* / %`, and finally `!` and `-` in front of a value.
+
+**Statements:** `if` / `else if` / `else`, `while`, `for (start; condition; step)`, `return`, `print(value)`.
+
+**Safety:** with integers, overflow and division by zero stop the program (exit code 101). Decimal numbers give `inf` or `nan` instead.
+
+### Configuration
+
+At the top of `config.yaml`:
+
+```yaml
+lang: en    # en, it or auto (follow the system)
+```
+
+The language applies to errors, messages and hovers. `clang` errors stay in English. Under `hovers:` you can edit the VS Code texts for each language.
+
+### VS Code
+
+The extension highlights `.rab` files and shows hovers. You need Node.js to build it:
+
+```
+cd editor/vscode
+npm install
+npx @vscode/vsce package --allow-missing-repository --skip-license -o ../rab.vsix
+code --install-extension ../rab.vsix --force
+```
+
+### Tests
+
+```
+python -m unittest
+```
+
+### Layout
+
+```
+rab/
+├── main.py          entry point
+├── config.yaml      language and hovers
+├── bin/rab.cmd      the rab command for Windows
+├── rabc/            the compiler
+│   ├── lexer.py
+│   ├── parser.py
+│   ├── compiler.py
+│   ├── driver.py
+│   └── i18n.py
+├── tests/
+├── examples/
+└── editor/vscode/   VS Code extension
+```
+
+### Current limitations
+
+- No arrays, `struct`, strings, ownership or modules yet.
+- No type conversions and no `<=` or `>=` operators.
+- Errors about types and variables do not show line and column.
+- Very deep recursion is not checked.
+
+### License
+
+MIT License — see LICENSE.
