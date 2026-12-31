@@ -1,0 +1,101 @@
+# Changelog
+
+[Italiano](#italiano) · [English](#english)
+
+## Italiano
+
+### 0.3.0 - 31/12/2026
+
+#### Aggiunto
+
+- Array a capacità fissa: `open i32[6] numbers = [1, 2, 3];`
+- Lettura e modifica degli elementi: `numbers[0]`, `=`, `+=`, `-=`, `++`.
+- Metodi `push` e `pop`.
+- Lunghezza con `length(numbers)` oppure `numbers.length()`.
+- Il programma si ferma se l'indice è fuori dai limiti, se l'array è pieno o se è vuoto.
+- VS Code: colori, parentesi quadre automatiche e hover per le nuove funzioni.
+
+#### Limiti
+
+- Gli array non si possono passare alle funzioni.
+- Ogni array può occupare al massimo 64 KB.
+
+### 0.2.0 - 31/12/2026
+
+#### Aggiunto
+
+- Riga e colonna negli errori su tipi e variabili.
+- Conversioni tra numeri, per esempio `f64(x)` e `i32(y)`.
+- Operatori `<=`, `>=`, `+=`, `-=`, `++`.
+- VS Code: hover per i nuovi operatori.
+
+### 0.1.0 - 31/12/2026
+
+Prima versione pubblica.
+
+#### Linguaggio
+
+- Funzioni, con `i32 main()` come punto di ingresso.
+- Variabili `open` (modificabili) e `locked` (non modificabili, predefinite).
+- Numeri interi (`i8`-`i128`), naturali (`u8`-`u128`), decimali (`f16`, `f32`, `f64`) e `bool`.
+- `if`, `else if`, `else`, `while`, `for`, `return`, `print`.
+- Operatori aritmetici, di confronto e logici.
+- Controllo di overflow e divisione non valida sugli interi.
+
+#### Strumenti
+
+- Compilatore in Python che genera codice nativo tramite LLVM.
+- Comandi `rab run` e `rab compile`.
+- Messaggi in inglese e italiano, scelti con `lang` in `config.yaml`.
+- Estensione VS Code con colori e hover personalizzabili.
+- Test automatici.
+
+---
+
+## English
+
+### 0.3.0 - 2026-12-31
+
+#### Added
+
+- Fixed capacity arrays: `open i32[6] numbers = [1, 2, 3];`
+- Reading and changing elements: `numbers[0]`, `=`, `+=`, `-=`, `++`.
+- `push` and `pop` methods.
+- Length with `length(numbers)` or `numbers.length()`.
+- The program stops on an index out of bounds, a full array or an empty one.
+- VS Code: highlighting, automatic square brackets and hovers for the new features.
+
+#### Limitations
+
+- Arrays cannot be passed to functions.
+- Each array can take at most 64 KB.
+
+### 0.2.0 - 2026-12-31
+
+#### Added
+
+- Line and column in errors about types and variables.
+- Conversions between numbers, for example `f64(x)` and `i32(y)`.
+- `<=`, `>=`, `+=`, `-=`, `++` operators.
+- VS Code: hovers for the new operators.
+
+### 0.1.0 - 2026-12-31
+
+First public version.
+
+#### Language
+
+- Functions, with `i32 main()` as the entry point.
+- `open` (changeable) and `locked` (unchangeable, the default) variables.
+- Integers (`i8`-`i128`), natural numbers (`u8`-`u128`), decimals (`f16`, `f32`, `f64`) and `bool`.
+- `if`, `else if`, `else`, `while`, `for`, `return`, `print`.
+- Arithmetic, comparison and logical operators.
+- Overflow and invalid division checks on integers.
+
+#### Tools
+
+- Compiler written in Python that produces native code through LLVM.
+- `rab run` and `rab compile` commands.
+- English and Italian messages, selected with `lang` in `config.yaml`.
+- VS Code extension with highlighting and customizable hovers.
+- Automatic tests.
