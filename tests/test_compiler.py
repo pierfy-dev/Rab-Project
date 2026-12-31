@@ -115,6 +115,33 @@ class CompilerTest(unittest.TestCase):
             with self.assertRaisesRegex(CompileError, compile_time):
                 run(main("print(y);"), lang)
 
+    def test_error_position(self):
+        with self.assertRaisesRegex(CompileError, "line 2, column 1"):
+            run("i32 main() { i32 x = 1;\nx = 2; return 0; };")
+        with self.assertRaisesRegex(CompileError, "line 2, column 7"):
+            run("i32 main() {\nprint(y); return 0; };")
+
+    def test_new_operators(self):
+        code = main("open i32 i = 0; i++; i += 10; i -= 2; print(i);"
+                    "print(i <= 9); print(i >= 10); print(1.5 <= 1.5);"
+                    "for (open u8 n = 0; n <= 2; n++) { print(n); };")
+        self.assertEqual(run(code).stdout.split(),
+                         ["9", "true", "false", "true", "0", "1", "2"])
+
+    def test_conversions(self):
+        code = main("i32 a = 7; i32 b = 2; print(f64(a) / f64(b)); print(i32(-2.9));"
+                    "u8 c = u8(200); print(i64(c)); print(f16(a)); print(f32(2.5));"
+                    "print(f64(i128(a))); print(u128(3.9)); print(i8(i64(-128)));")
+        self.assertEqual(run(code).stdout.split(),
+                         ["3.5", "-2", "200", "7", "2.5", "7", "3", "-128"])
+        for bad in ("i32 x = 300; print(u8(x));", "i32 x = -1; print(u64(x));",
+                    "u32 x = 3000000000; print(i32(x));", "print(i32(3000000000.0));",
+                    "print(i32(0.0 / 0.0));", "print(u8(-1.0));"):
+            self.assertEqual(run(main(bad)).returncode, 101, bad)
+        for code in ("print(u8(300));", "print(i32(true));"):
+            with self.assertRaises(CompileError):
+                run(main(code))
+
     def test_missing_return(self):
         with self.assertRaises(CompileError):
             run("i32 main() { if (true) { return 0; }; };")

@@ -38,7 +38,7 @@ function language(wanted) {
 }
 
 function provideHover(document, position) {
-  const range = document.getWordRangeAtPosition(position, /[A-Za-z_]\w*|==|!=|&&|\|\||[-+*\/%<>=!]/);
+  const range = document.getWordRangeAtPosition(position, /[A-Za-z_]\w*|==|!=|<=|>=|\+\+|\+=|-=|&&|\|\||[-+*\/%<>=!]/);
   if (!range) return null;
   const line = document.lineAt(position.line).text;
   const comment = line.indexOf("//");

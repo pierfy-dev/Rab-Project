@@ -10,7 +10,7 @@
 import math
 import struct
 
-from .i18n import t
+from .i18n import position, t
 
 INTS = {f"{sign}{bits}": bits for sign in "iu" for bits in (8, 16, 32, 64, 128)}
 
@@ -30,7 +30,9 @@ FLOAT_OPERATIONS = {"+": "fadd",
 COMPARISONS = {"==": "oeq", 
                "!=": "une", 
                "<": "olt", 
-               ">": "ogt"}
+               ">": "ogt",
+               "<=": "ole",
+               ">=": "oge"}
 
 ARITHMETIC = {"+": "add", 
               "-": "sub", 
@@ -70,7 +72,31 @@ done:
 
 
 class CompileError(Exception):
-    pass
+    located = False
+
+
+def add_position(error, node):
+# aggiunge riga e colonna all'errore, una volta sola
+#
+# ------ en
+#
+# adds line and column to the error, only once
+    line = getattr(node, "line", None)
+
+    if error.located or line is None:
+        return error
+
+    located = CompileError(f"{position(line, node.column)}: {error}")
+    located.located = True
+    return located
+
+
+def integer_limits(var_type):
+    bits = INTS[var_type]
+
+    if var_type[0] == "i":
+        return -(2 ** (bits - 1)), 2 ** (bits - 1) - 1
+    return 0, 2 ** bits - 1
 
 
 def string_constant(name, text):
@@ -145,9 +171,12 @@ class Compiler:
 
         functions = tree[1]
 
-        for _, return_type, name, params, _ in functions:
+        for node in functions:
+            _, return_type, name, params, _ = node
+
             if name == "print" or name in self.functions:
-                raise CompileError(t("bad_function_name", name=name))
+                error = CompileError(t("bad_function_name", name=name))
+                raise add_position(error, node)
             self.functions[name] = (return_type, [t for t, _ in params])
 
         if self.functions.get("main") != ("i32", []):
@@ -162,6 +191,8 @@ class Compiler:
             '@no = private constant [6 x i8] c"false\\00"',
             string_constant("overflow", t("run_overflow")),
             string_constant("division", t("run_division")),
+            string_constant("conversion", t("run_conversion")),
+            'declare double @llvm.trunc.f64(double)',
         ]
         for bits in (8, 16, 32, 64, 128):
             for name in ARITHMETIC.values():
@@ -171,7 +202,10 @@ class Compiler:
         out.append(PRINT_INTEGER)
 
         for function in functions:
-            out.extend(self.function(function))
+            try:
+                out.extend(self.function(function))
+            except CompileError as error:
+                raise add_position(error, function)
 
         out += ["define i32 @main() {",
                 "  %r = call i32 @rab_main()",
@@ -230,6 +264,12 @@ class Compiler:
             self.statement(node, scope)
 
     def statement(self, node, scope):
+        try:
+            self.compile_statement(node, scope)
+        except CompileError as error:
+            raise add_position(error, node)
+
+    def compile_statement(self, node, scope):
 # converte dichiarazioni, assegnazioni, ritorni e controlli di flusso in LLVM IR
 # 
 # ------ en
@@ -346,17 +386,22 @@ class Compiler:
             self.emit(f"call i32 @puts(ptr {text})")
 
     def expression(self, node, scope, wanted=None):
+        try:
+            return self.compile_expression(node, scope, wanted)
+        except CompileError as error:
+            raise add_position(error, node)
+
+    def compile_expression(self, node, scope, wanted):
 
         kind = node[0]
 
+        if kind == "convert":
+            return self.convert(node[1], node[2], scope)
+
         if kind == "number":
             var_type = wanted if wanted in INTS else "i32"
-            bits = INTS[var_type]
+            low, high = integer_limits(var_type)
 
-            if var_type[0] == "i":
-                low, high = -(2 ** (bits - 1)), 2 ** (bits - 1) - 1
-            else:
-                low, high = 0, 2 ** bits - 1
             if not low <= node[1] <= high:
                 raise CompileError(t("out_of_range", type=var_type, number=node[1]))
             return var_type, str(node[1])
@@ -422,8 +467,9 @@ class Compiler:
         prefix = "s" if signed else "u"
         llvm = TYPES[left_type]
 
-        if kind in ("<", ">"):
-            operation = prefix + ("lt" if kind == "<" else "gt")
+        if kind in ("<", ">", "<=", ">="):
+            names = {"<": "lt", ">": "gt", "<=": "le", ">=": "ge"}
+            operation = prefix + names[kind]
             return "bool", self.value(f"icmp {operation} {llvm} {left}, {right}")
         
         if kind in ("/", "%"):
@@ -438,6 +484,80 @@ class Compiler:
             operation = prefix + ("div" if kind == "/" else "rem")
             return left_type, self.value(f"{operation} {llvm} {left}, {right}")
         return left_type, self.arithmetic(kind, left_type, left, right)
+
+    def convert(self, target, node, scope):
+# converte un numero in un altro tipo; se il valore non ci sta,
+# il programma si ferma
+#
+# ------ en
+#
+# converts a number to another type; if the value does not fit,
+# the program stops
+        wanted = None
+
+        if is_literal(node) and target in INTS:
+            wanted = target
+
+        source, value = self.expression(node, scope, wanted)
+
+        if source == "bool":
+            raise CompileError(t("bad_conversion", found=source, wanted=target))
+
+        if source == target:
+            return target, value
+
+        if source in FLOATS and target in FLOATS:
+            operation = "fpext" if int(target[1:]) > int(source[1:]) else "fptrunc"
+            return target, self.value(
+                f"{operation} {TYPES[source]} {value} to {TYPES[target]}")
+
+        if source in INTS and target in FLOATS:
+            operation = "sitofp" if source[0] == "i" else "uitofp"
+            return target, self.value(
+                f"{operation} {TYPES[source]} {value} to {TYPES[target]}")
+
+        if source in FLOATS:
+            return target, self.float_to_integer(source, target, value)
+
+        return target, self.integer_to_integer(source, target, value)
+
+    def float_to_integer(self, source, target, value):
+        if source != "f64":
+            value = self.value(f"fpext {TYPES[source]} {value} to double")
+
+        low, high = integer_limits(target)
+        whole = self.value(f"call double @llvm.trunc.f64(double {value})")
+        above = self.value(f"fcmp oge double {whole}, {float_constant(float(low), 'f64')}")
+        below = self.value(f"fcmp olt double {whole}, {float_constant(float(high + 1), 'f64')}")
+        inside = self.value(f"and i1 {above}, {below}")
+        self.panic_if(self.value(f"xor i1 {inside}, true"), "conversion")
+
+        operation = "fptosi" if target[0] == "i" else "fptoui"
+        return self.value(f"{operation} double {whole} to {TYPES[target]}")
+
+    def integer_to_integer(self, source, target, value):
+        source_low, source_high = integer_limits(source)
+        low, high = integer_limits(target)
+        llvm = TYPES[source]
+        prefix = "s" if source[0] == "i" else "u"
+
+        if source_low < low:
+            bad = self.value(f"icmp slt {llvm} {value}, {low}")
+            self.panic_if(bad, "conversion")
+
+        if source_high > high:
+            bad = self.value(f"icmp {prefix}gt {llvm} {value}, {high}")
+            self.panic_if(bad, "conversion")
+
+        if INTS[source] == INTS[target]:
+            return value
+
+        if INTS[source] > INTS[target]:
+            operation = "trunc"
+        else:
+            operation = "sext" if source[0] == "i" else "zext"
+
+        return self.value(f"{operation} {llvm} {value} to {TYPES[target]}")
 
     def arithmetic(self, kind, var_type, left, right):
 # esegue le operazioni intere controllando gli overflow

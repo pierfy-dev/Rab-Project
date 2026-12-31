@@ -14,13 +14,30 @@ import sys
 from .i18n import position, set_language, t
 from .lexer import tokenize, LexError
 
-LEVELS = [("||",), ("&&",), ("==", "!="), ("<", ">"), ("+", "-"), ("*", "/", "%")]
+LEVELS = [("||",), ("&&",), ("==", "!="), ("<", ">", "<=", ">="), ("+", "-"), ("*", "/", "%")]
 
 TYPE_NAMES = tuple(f"{sign}{bits}" for sign in "iu" for bits in (8, 16, 32, 64, 128)
                    ) + ("f16", "f32", "f64", "bool")
 
 class ParseError(Exception):
     pass
+
+
+class Node(tuple):
+# nodo dell'albero: una tupla che ricorda riga e colonna
+#
+# ------ en
+#
+# tree node: a tuple that remembers its line and column
+    line = None
+    column = None
+
+
+def locate(node, token):
+    if not isinstance(node, Node):
+        node = Node(node)
+        node.line, node.column = token.line, token.column
+    return node
 
 
 class Parser:
@@ -83,6 +100,7 @@ class Parser:
 # ------ en
 #
 # parses the return type, name, parameters and body of a function
+        start = self.peek()
         return_type, name = self.type(), self.name()
         self.expect("(")
 
@@ -91,7 +109,7 @@ class Parser:
         body = self.block()
         self.expect(";")
 
-        return ("function", return_type, name, params, body)
+        return locate(("function", return_type, name, params, body), start)
 
     def comma_list(self, item):
         items = []
@@ -132,6 +150,8 @@ class Parser:
 # ------ en
 #
 # distinguishes flow control, returns and simple statements
+        start = self.peek()
+
         if self.accept("if"):
             node = self.if_statement()
         elif self.accept("while"):
@@ -144,7 +164,7 @@ class Parser:
             node = self.simple_statement()
         self.expect(";")
 
-        return node
+        return locate(node, start)
 
     def simple_statement(self):
         word = self.peek().text
@@ -160,6 +180,26 @@ class Parser:
 
         if self.accept("="):
             return ("assign", name, self.expression())
+
+# x += y, x -= y e x++ sono scorciatoie per un'assegnazione
+#
+# ------ en
+#
+# x += y, x -= y and x++ are shortcuts for an assignment
+        operator = self.peek()
+
+        if operator.text in ("+=", "-=", "++"):
+            self.advance()
+
+            if operator.text == "++":
+                amount = locate(("number", 1), operator)
+            else:
+                amount = self.expression()
+
+            current = locate(("variable", name), operator)
+            return ("assign", name,
+                    locate((operator.text[0], current, amount), operator))
+
         if self.accept("("):
             return ("call", name, self.comma_list(self.expression))
         self.error(t("or_call"))
@@ -169,18 +209,25 @@ class Parser:
         other = []
 
         if self.accept("else"):
-            other = [self.if_statement()] if self.accept("if") else self.block()
+            start = self.peek()
+
+            if self.accept("if"):
+                other = [locate(self.if_statement(), start)]
+            else:
+                other = self.block()
         return ("if", condition, then, other)
 
     def for_statement(self):
         self.expect("(")
-        start = self.simple_statement()
+        first = self.peek()
+        start = locate(self.simple_statement(), first)
 
         self.expect(";")
         condition = self.expression()
 
         self.expect(";")
-        step = self.simple_statement()
+        third = self.peek()
+        step = locate(self.simple_statement(), third)
 
         if step[0] == "declare":
             self.error(t("a_step"))
@@ -201,13 +248,30 @@ class Parser:
         left = self.expression(level + 1)
 
         while self.peek().text in LEVELS[level]:
-            operator = self.advance().text
-            left = (operator, left, self.expression(level + 1))
+            operator = self.advance()
+            left = locate((operator.text, left, self.expression(level + 1)), operator)
 
         return left
 
     def atom(self):
         token = self.peek()
+        return locate(self.read_atom(), token)
+
+    def read_atom(self):
+        token = self.peek()
+
+# conversione di tipo, per esempio f64(x)
+#
+# ------ en
+#
+# type conversion, for example f64(x)
+        if token.text in TYPE_NAMES and token.text != "bool":
+            self.advance()
+            self.expect("(")
+            expr = self.expression()
+            self.expect(")")
+
+            return ("convert", token.text, expr)
 
         if self.accept("!"):
             return ("!", self.atom())

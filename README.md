@@ -83,9 +83,13 @@ i32 main() {
 
 I tipi non si mescolano. Un decimale si scrive con il punto (`2.0`).
 
-**Operatori**, dalla priorità più bassa: `||`, poi `&&`, `== !=`, `< >`, `+ -`, `* / %`, infine `!` e `-` davanti a un valore.
+**Operatori**, dalla priorità più bassa: `||`, poi `&&`, `== !=`, `< > <= >=`, `+ -`, `* / %`, infine `!` e `-` davanti a un valore.
 
 **Istruzioni:** `if` / `else if` / `else`, `while`, `for (inizio; condizione; passo)`, `return`, `print(valore)`.
+
+**Scorciatoie:** `x += y;`, `x -= y;`, `x++;`.
+
+**Conversioni:** `f64(x)`, `i32(y)` e così via, solo tra numeri. Da decimale a intero si scartano i decimali. Se il valore non sta nel tipo intero, il programma si ferma.
 
 **Sicurezza:** con i numeri interi, overflow e divisione per zero fermano il programma (codice di uscita 101). I decimali danno invece `inf` o `nan`.
 
@@ -137,8 +141,6 @@ rab/
 ### Limiti attuali
 
 - Mancano array, `struct`, stringhe, ownership e moduli.
-- Mancano le conversioni tra tipi e gli operatori `<=` e `>=`.
-- Gli errori su tipi e variabili non indicano riga e colonna.
 - La ricorsione troppo profonda non è controllata.
 
 ### Licenza
@@ -228,9 +230,13 @@ i32 main() {
 
 Types do not mix. A decimal number needs a point (`2.0`).
 
-**Operators**, from lowest precedence: `||`, then `&&`, `== !=`, `< >`, `+ -`, `* / %`, and finally `!` and `-` in front of a value.
+**Operators**, from lowest precedence: `||`, then `&&`, `== !=`, `< > <= >=`, `+ -`, `* / %`, and finally `!` and `-` in front of a value.
 
 **Statements:** `if` / `else if` / `else`, `while`, `for (start; condition; step)`, `return`, `print(value)`.
+
+**Shortcuts:** `x += y;`, `x -= y;`, `x++;`.
+
+**Conversions:** `f64(x)`, `i32(y)` and so on, between numbers only. Decimal to integer drops the decimals. If the value does not fit the integer type, the program stops.
 
 **Safety:** with integers, overflow and division by zero stop the program (exit code 101). Decimal numbers give `inf` or `nan` instead.
 
@@ -282,8 +288,6 @@ rab/
 ### Current limitations
 
 - No arrays, `struct`, strings, ownership or modules yet.
-- No type conversions and no `<=` or `>=` operators.
-- Errors about types and variables do not show line and column.
 - Very deep recursion is not checked.
 
 ### License

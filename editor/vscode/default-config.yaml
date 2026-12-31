@@ -223,6 +223,51 @@ hovers:
       ---
       It does not mix with other types.
 
+    "<=": |
+      **<= — less or equal**
+
+      True when the first number is smaller than or equal to the second.
+
+      ```rab
+      bool ok = 2 <= 2;
+      ```
+
+    ">=": |
+      **>= — greater or equal**
+
+      True when the first number is larger than or equal to the second.
+
+      ```rab
+      bool ok = 3 >= 2;
+      ```
+
+    "+=": |
+      **+= — add and assign**
+
+      Adds a value to an `open` variable.
+
+      ```rab
+      total += 5;
+      ```
+
+    "-=": |
+      **-= — subtract and assign**
+
+      Subtracts a value from an `open` variable.
+
+      ```rab
+      total -= 5;
+      ```
+
+    "++": |
+      **++ — increment**
+
+      Adds 1 to an `open` integer variable.
+
+      ```rab
+      i++;
+      ```
+
     "bool": |
       **bool — boolean**
 
@@ -698,6 +743,51 @@ hovers:
 
       ```rab
       f16 ratio = 0.5;
+      ```
+
+    "<=": |
+      **<= — minore o uguale**
+
+      Vero se il primo numero è minore o uguale al secondo.
+
+      ```rab
+      bool ok = 2 <= 2;
+      ```
+
+    ">=": |
+      **>= — maggiore o uguale**
+
+      Vero se il primo numero è maggiore o uguale al secondo.
+
+      ```rab
+      bool ok = 3 >= 2;
+      ```
+
+    "+=": |
+      **+= — somma e assegna**
+
+      Aggiunge un valore a una variabile `open`.
+
+      ```rab
+      total += 5;
+      ```
+
+    "-=": |
+      **-= — sottrai e assegna**
+
+      Toglie un valore da una variabile `open`.
+
+      ```rab
+      total -= 5;
+      ```
+
+    "++": |
+      **++ — incremento**
+
+      Aggiunge 1 a una variabile intera `open`.
+
+      ```rab
+      i++;
       ```
 
     "bool": |

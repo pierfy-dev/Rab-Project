@@ -64,6 +64,9 @@ npm install
 - Istruzioni `if`, `else`, `while`, `for`, `return`.
 - Operazioni aritmetiche, confronto e logica.
 - Output tramite `print`.
+- Operatori `<=`, `>=`, `+=`, `-=`, `++`.
+- Conversioni tra tipi numerici.
+- Errori di compilazione con riga e colonna.
 - Messaggi in italiano e inglese.
 
 ## Limitazioni conosciute
@@ -146,6 +149,9 @@ npm install
 - `if`, `else`, `while`, `for` and `return` statements.
 - Arithmetic, comparison and logical operations.
 - Output through `print`.
+- `<=`, `>=`, `+=`, `-=`, `++` operators.
+- Conversions between numeric types.
+- Compile errors with line and column.
 - Italian and English messages.
 
 ## Known limitations
