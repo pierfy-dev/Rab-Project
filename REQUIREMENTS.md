@@ -43,11 +43,11 @@ npm install
 
 - `main.py`: punto di ingresso da Python.
 - `bin/rab.cmd`: launcher di Windows.
-- `rabc/lexer.py`: analisi lessicale.
-- `rabc/parser.py`: analisi sintattica.
-- `rabc/compiler.py`: generazione LLVM IR.
-- `rabc/driver.py`: comandi compile/run e compilazione finale.
-- `rabc/i18n.py`: messaggi in italiano e inglese.
+- `src/rabc/lexer.py`: analisi lessicale.
+- `src/rabc/parser.py`: analisi sintattica.
+- `src/rabc/compiler.py`: generazione LLVM IR.
+- `src/rabc/driver.py`: comandi compile/run e compilazione finale.
+- `src/rabc/i18n.py`: messaggi in italiano e inglese.
 - `examples/main.rab`: esempio principale del linguaggio.
 - `tests/test_parser.py`: test del parser.
 - `tests/test_compiler.py`: test del compilatore.
@@ -64,6 +64,7 @@ npm install
 - Istruzioni `if`, `else`, `while`, `for`, `return`.
 - Operazioni aritmetiche, confronto e logica.
 - Output tramite `print`.
+- `std::str` e `std::io::input`.
 - Array a capacità fissa con `push`, `pop` e `length` (`length(a)` oppure `a.length()`).
 - Operatori `<=`, `>=`, `+=`, `-=`, `++`.
 - Conversioni tra tipi numerici.
@@ -72,7 +73,7 @@ npm install
 
 ## Limitazioni conosciute
 
-- Non sono presenti stringhe come tipo del linguaggio.
+- Le stringhe hanno una lunghezza massima e non si passano alle funzioni.
 - Non sono presenti strutture dati definite dall'utente o puntatori.
 - Gli array non si possono passare alle funzioni.
 - Non sono presenti moduli o package.
@@ -130,11 +131,11 @@ npm install
 
 - `main.py`: Python entry point.
 - `bin/rab.cmd`: Windows launcher.
-- `rabc/lexer.py`: lexical analysis.
-- `rabc/parser.py`: syntactic analysis.
-- `rabc/compiler.py`: LLVM IR generation.
-- `rabc/driver.py`: compile/run commands and final compilation.
-- `rabc/i18n.py`: Italian and English messages.
+- `src/rabc/lexer.py`: lexical analysis.
+- `src/rabc/parser.py`: syntactic analysis.
+- `src/rabc/compiler.py`: LLVM IR generation.
+- `src/rabc/driver.py`: compile/run commands and final compilation.
+- `src/rabc/i18n.py`: Italian and English messages.
 - `examples/main.rab`: main language example.
 - `tests/test_parser.py`: parser tests.
 - `tests/test_compiler.py`: compiler tests.
@@ -151,6 +152,7 @@ npm install
 - `if`, `else`, `while`, `for` and `return` statements.
 - Arithmetic, comparison and logical operations.
 - Output through `print`.
+- `std::str` and `std::io::input`.
 - Fixed capacity arrays with `push`, `pop` and `length` (`length(a)` or `a.length()`).
 - `<=`, `>=`, `+=`, `-=`, `++` operators.
 - Conversions between numeric types.
@@ -159,7 +161,7 @@ npm install
 
 ## Known limitations
 
-- Strings are not currently supported as a language type.
+- Strings have a maximum length and cannot be passed to functions.
 - User-defined data structures and pointers are not supported.
 - Arrays cannot be passed to functions.
 - Modules and packages are not supported.

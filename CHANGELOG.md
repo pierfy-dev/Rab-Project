@@ -4,6 +4,16 @@
 
 ## Italiano
 
+### 0.4.0 - 31/12/2026
+
+#### Aggiunto
+
+- Libreria standard con `include std::nome;` e `include [nome] from std::modulo;`.
+- Stringhe `std::str` e `std::str[N]`, unione con `+` e confronto con `==` e `!=`.
+- Input con `std::io::input <- variabile;`.
+- Variabili `open` senza valore iniziale.
+- Codice riorganizzato in `src/rabc` e `src/modules/std`.
+
 ### 0.3.0 - 31/12/2026
 
 #### Aggiunto
@@ -53,6 +63,16 @@ Prima versione pubblica.
 ---
 
 ## English
+
+### 0.4.0 - 2026-12-31
+
+#### Added
+
+- Standard library with `include std::name;` and `include [name] from std::module;`.
+- `std::str` and `std::str[N]` strings, joining with `+` and comparing with `==` and `!=`.
+- Input with `std::io::input <- variable;`.
+- `open` variables without an initial value.
+- Code reorganized into `src/rabc` and `src/modules/std`.
 
 ### 0.3.0 - 2026-12-31
 

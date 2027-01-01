@@ -27,16 +27,17 @@ KEYWORDS = {"open", "locked", "i8", "i16", "i32", "i64", "i128",
 TOKEN_RE = re.compile(r"""
     (?P<SKIP>[ \t\r]+|//[^\n]*)
   | (?P<NEWLINE>\n)
+  | (?P<STRING>"(?:[^"\\\n\x00]|\\[nt"\\])*")
   | (?P<FLOAT>[0-9]+\.[0-9]+(?![A-Za-z0-9_.]))
   | (?P<NUMBER>[0-9]+(?![A-Za-z0-9_]))
   | (?P<NAME>[A-Za-z_][A-Za-z0-9_]*)
-  | (?P<SYMBOL>==|!=|<=|>=|\+\+|\+=|-=|&&|\|\||[-+*/%<>=!(){},;.\[\]])
+  | (?P<SYMBOL>::|==|!=|<=|>=|\+\+|\+=|-=|&&|\|\||[-+*/%<>=!(){},;.\[\]])
 """, re.VERBOSE)
 
 
 @dataclass
 class Token:
-    kind: str # KEYWORD, NAME, NUMBER, SYMBOL, EOF
+    kind: str # KEYWORD, NAME, NUMBER, STRING, SYMBOL, EOF
     text: str
     line: int
     column: int

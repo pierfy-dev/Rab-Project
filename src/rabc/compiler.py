@@ -7,142 +7,23 @@
 # It validates types, variables, functions and operations, including errors.
 #
 
-import math
-import struct
+import sys
 
-from .i18n import position, t
+from modules.std.io.input import InputModule, PARSE_INTEGER, READ_LINE
+from modules.std.str.str import CHARACTERS, StringModule, TEXT_INTEGER
+from .common import (ARITHMETIC, COMPARISONS, CompileError, FLOATS, FLOAT_OPERATIONS, INTS,
+                     MAX_ARRAY_BYTES, PRINT_INTEGER, TYPES, add_position, always_returns,
+                     float_constant, integer_limits, is_literal, string_constant)
+from .i18n import t
 from .parser import Node
 
-INTS = {f"{sign}{bits}": bits for sign in "iu" for bits in (8, 16, 32, 64, 128)}
-
-FLOATS = {"f16": ("half", "e", 5),
-          "f32": ("float", "f", 7), 
-          "f64": ("double", "d", 15)}
-
-TYPES = {"bool": "i1",
-         **{name: f"i{bits}" for name, bits in INTS.items()},
-         **{name: info[0] for name, info in FLOATS.items()}}
-FLOAT_OPERATIONS = {"+": "fadd", 
-                    "-": "fsub", 
-                    "*": "fmul", 
-                    "/": "fdiv", 
-                    "%": "frem"}
-
-COMPARISONS = {"==": "oeq", 
-               "!=": "une", 
-               "<": "olt", 
-               ">": "ogt",
-               "<=": "ole",
-               ">=": "oge"}
-
-ARITHMETIC = {"+": "add", 
-              "-": "sub", 
-              "*": "mul"}
-
-PRINT_INTEGER = r"""define internal void @print_integer(i128 %value, i1 %negative) {
-entry:
-  %buffer = alloca [41 x i8]
-  %last = getelementptr [41 x i8], ptr %buffer, i32 0, i32 40
-  store i8 0, ptr %last
-  br label %digits
-digits:
-  %n = phi i128 [ %value, %entry ], [ %rest, %digits ]
-  %i = phi i32 [ 40, %entry ], [ %next, %digits ]
-  %next = sub i32 %i, 1
-  %digit = urem i128 %n, 10
-  %rest = udiv i128 %n, 10
-  %small = trunc i128 %digit to i8
-  %char = add i8 %small, 48
-  %here = getelementptr [41 x i8], ptr %buffer, i32 0, i32 %next
-  store i8 %char, ptr %here
-  %more = icmp ne i128 %rest, 0
-  br i1 %more, label %digits, label %sign
-sign:
-  br i1 %negative, label %minus, label %done
-minus:
-  %before = sub i32 %next, 1
-  %there = getelementptr [41 x i8], ptr %buffer, i32 0, i32 %before
-  store i8 45, ptr %there
-  br label %done
-done:
-  %start = phi i32 [ %next, %sign ], [ %before, %minus ]
-  %text = getelementptr [41 x i8], ptr %buffer, i32 0, i32 %start
-  call i32 @puts(ptr %text)
-  ret void
-}"""
-
-
-class CompileError(Exception):
-    located = False
-
-
-def add_position(error, node):
-# aggiunge riga e colonna all'errore, una volta sola
-#
-# ------ en
-#
-# adds line and column to the error, only once
-    line = getattr(node, "line", None)
-
-    if error.located or line is None:
-        return error
-
-    located = CompileError(f"{position(line, node.column)}: {error}")
-    located.located = True
-    return located
-
-
-MAX_ARRAY_BYTES = 65536
-
-
-def integer_limits(var_type):
-    bits = INTS[var_type]
-
-    if var_type[0] == "i":
-        return -(2 ** (bits - 1)), 2 ** (bits - 1) - 1
-    return 0, 2 ** bits - 1
-
-
-def string_constant(name, text):
-    data = text.encode("utf-8") + b"\0"
-    body = "".join(f"\\{byte:02X}" for byte in data)
-    return f'@{name} = private constant [{len(data)} x i8] c"{body}"'
-
-
-def is_literal(node):
-    if node[0] in ("number", "float"):
-        return True
-    if node[0] == "neg":
-        return is_literal(node[1])
-    return node[0] in FLOAT_OPERATIONS and is_literal(node[1]) and is_literal(node[2])
-
-
-def float_constant(value, var_type):
-    code = FLOATS[var_type][1]
-
-    try:
-        value = struct.unpack(code, struct.pack(code, value))[0]
-    except OverflowError:
-        value = math.inf
-    if math.isinf(value):
-        raise CompileError(t("float_too_big", type=var_type))
-    return "0x" + struct.pack(">d", value).hex().upper()
-
-
-def always_returns(block):
-    for node in block:
-        if node[0] == "return":
-            return True
-        if node[0] == "if" and always_returns(node[2]) and always_returns(node[3]):
-            return True
-    return False
-
-
-class Compiler:
+class Compiler(StringModule, InputModule):
     def __init__(self):
         self.functions = {}
         self.counter = 0
         self.arrays = {}
+        self.sizes = {}
+        self.texts = []
 
     def new(self, prefix):
         self.counter += 1
@@ -179,6 +60,9 @@ class Compiler:
         for node in functions:
             _, return_type, name, params, _ = node
 
+            if any(kind.startswith("str:") for kind in [return_type] + [p for p, _ in params]):
+                raise add_position(CompileError(t("string_in_function")), node)
+
             if name in ("print", "length") or name in self.functions:
                 error = CompileError(t("bad_function_name", name=name))
                 raise add_position(error, node)
@@ -200,6 +84,20 @@ class Compiler:
             string_constant("index", t("run_index")),
             string_constant("full", t("run_full")),
             string_constant("empty", t("run_empty")),
+            string_constant("input", t("run_input")),
+            string_constant("long", t("run_long")),
+            string_constant("word_true", "true"),
+            string_constant("word_false", "false"),
+            'declare i32 @getchar()',
+            'declare i32 @fflush(ptr)',
+            'declare i64 @strlen(ptr)',
+            'declare i32 @strcmp(ptr, ptr)',
+            'declare ptr @strcpy(ptr, ptr)',
+            'declare ptr @strcat(ptr, ptr)',
+            'declare ptr @memmove(ptr, ptr, i64)',
+            'declare i32 @sprintf(ptr, ptr, ...)',
+            'declare double @strtod(ptr, ptr)',
+            'declare double @llvm.fabs.f64(double)',
             'declare double @llvm.trunc.f64(double)',
         ]
         for bits in (8, 16, 32, 64, 128):
@@ -207,7 +105,7 @@ class Compiler:
                 for sign in "su":
                     out.append(f"declare {{i{bits}, i1}} "
                                f"@llvm.{sign}{name}.with.overflow.i{bits}(i{bits}, i{bits})")
-        out.append(PRINT_INTEGER)
+        out += [PRINT_INTEGER, TEXT_INTEGER, READ_LINE, PARSE_INTEGER, CHARACTERS]
 
         for function in functions:
             try:
@@ -215,7 +113,22 @@ class Compiler:
             except CompileError as error:
                 raise add_position(error, function)
 
+        out += self.texts
+        console = []
+
+        if sys.platform == "win32":
+# su Windows il terminale deve usare UTF-8 per mostrare le lettere accentate
+#
+# ------ en
+#
+# on Windows the terminal needs UTF-8 to show accented letters
+            out.append("declare i32 @SetConsoleOutputCP(i32)")
+            out.append("declare i32 @SetConsoleCP(i32)")
+            console = ["  call i32 @SetConsoleOutputCP(i32 65001)",
+                       "  call i32 @SetConsoleCP(i32 65001)"]
+
         out += ["define i32 @main() {",
+                *console,
                 "  %r = call i32 @rab_main()",
                 "  ret i32 %r",
                 "}"]
@@ -291,6 +204,19 @@ class Compiler:
             if name in scope:
                 raise CompileError(t("name_used", name=name))
             
+            if expr is None and mode == "locked":
+                raise CompileError(t("locked_without_value", name=name))
+
+            if var_type.startswith("str:"):
+                self.declare_string(node, scope)
+                return
+
+            if expr is None:
+                value = "0x0000000000000000" if var_type in FLOATS else "0"
+                value = "false" if var_type == "bool" else value
+                self.variable(scope, name, var_type, mode, value)
+                return
+
             value_type, value = self.expression(expr, scope, var_type)
             self.check(value_type, var_type, f"'{name}'")
             self.variable(scope, name, var_type, mode, value)
@@ -303,10 +229,19 @@ class Compiler:
 
             if mode == "locked":
                 raise CompileError(t("is_locked", name=node[1]))
+
+            if var_type.startswith("str:"):
+                value_type, value = self.expression(node[2], scope)
+                self.check(value_type, "str", f"'{node[1]}'")
+                self.copy_string(value, pointer, int(var_type[4:]))
+                return
             
             value_type, value = self.expression(node[2], scope, var_type)
             self.check(value_type, var_type, f"'{node[1]}'")
             self.emit(f"store {TYPES[var_type]} {value}, ptr {pointer}")
+
+        elif kind == "input":
+            self.read_input(node[1], scope)
 
         elif kind == "array":
             self.declare_array(node, scope)
@@ -383,7 +318,10 @@ class Compiler:
         
         value_type, value = self.expression(arguments[0], scope)
 
-        if value_type in INTS:
+        if value_type == "str":
+            self.emit(f"call i32 @puts(ptr {value})")
+
+        elif value_type in INTS:
             signed = value_type[0] == "i"
             negative = "false"
 
@@ -418,6 +356,9 @@ class Compiler:
 
         kind = node[0]
 
+        if kind == "string":
+            return "str", self.literal(node[1])
+
         if kind == "convert":
             return self.convert(node[1], node[2], scope)
 
@@ -450,6 +391,10 @@ class Compiler:
 
             if "[" in var_type:
                 raise CompileError(t("array_as_value", name=node[1]))
+
+            if var_type.startswith("str:"):
+                self.sizes[pointer] = int(var_type[4:])
+                return "str", pointer
             return var_type, self.value(f"load {TYPES[var_type]}, ptr {pointer}")
         
         if kind == "call":
@@ -465,6 +410,11 @@ class Compiler:
             return element, self.load_element(element, pointer, size, length, node[2])
 
         if kind == "length":
+            var_type, _, pointer = self.lookup(scope, node[1])
+
+            if var_type.startswith("str:"):
+                return "i32", self.value(f"call i32 @characters(ptr {pointer})")
+
             length = self.array(scope, node[1])[4]
             return "i32", self.value(f"load i32, ptr {length}")
 
@@ -487,6 +437,9 @@ class Compiler:
         else:
             left_type, left = self.expression(node[1], scope, hint)
             right_type, right = self.expression(node[2], scope, left_type)
+
+        if "str" in (left_type, right_type):
+            return self.string_operation(kind, (left_type, left), (right_type, right))
 
         if left_type in FLOATS:
             self.check(right_type, left_type, kind)
@@ -539,6 +492,14 @@ class Compiler:
 
         if name in scope:
             raise CompileError(t("name_used", name=name))
+
+        if element.startswith("str:"):
+            raise CompileError(t("string_array"))
+
+        if values is None:
+            if mode == "locked":
+                raise CompileError(t("locked_without_value", name=name))
+            values = []
 
         item_bytes = 1 if element == "bool" else int(element[1:]) // 8
 

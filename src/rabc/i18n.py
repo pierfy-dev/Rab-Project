@@ -15,7 +15,10 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from modules.std.io.messages import MESSAGES as IO_MESSAGES
+from modules.std.str.messages import MESSAGES as STR_MESSAGES
+
+ROOT = Path(__file__).resolve().parents[2]
 LANGUAGES = ("en", "it")
 _current = "en"
 
@@ -66,6 +69,11 @@ MESSAGES = {
     "run_division": ("error: invalid division", "errore: divisione non valida"),
     "run_conversion": ("error: value does not fit the type",
                        "errore: il valore non sta nel tipo"),
+    "needs_include": ("add 'include std::{module};' at the top of the file",
+                      "aggiungi 'include std::{module};' in cima al file"),
+    "not_in_module": ("'{name}' is not in std::{module}", "'{name}' non esiste in std::{module}"),
+    "locked_without_value": ("'{name}' is locked and needs a value",
+                             "'{name}' è locked e ha bisogno di un valore"),
     "run_index": ("error: index out of bounds", "errore: indice fuori dai limiti"),
     "run_full": ("error: the array is full", "errore: l'array è pieno"),
     "run_empty": ("error: the array is empty", "errore: l'array è vuoto"),
@@ -97,6 +105,9 @@ Without a file, main.rab in the current folder is used.""",
   rab run [file.rab]       compila ed esegue
 Senza file usa main.rab nella cartella corrente."""),
 }
+
+MESSAGES.update(IO_MESSAGES)
+MESSAGES.update(STR_MESSAGES)
 
 
 def t(key, **values):

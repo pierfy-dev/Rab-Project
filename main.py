@@ -4,16 +4,21 @@
 #
 # @author: pierfy-dev
 # @project: RAB
-# @version: 0.3.0
+# @version: 0.4.0
 # @description: RAB programming language interpreter
 # @status: In development
 # @license: MIT
 #
 # @repository: https://github.com/pierfy-dev
 # @created: 31/12/2026
-# @last_update: 31/12/2026 [22:30 UTC]
+# @last_update: 31/12/2026 [22:55 UTC]
 #
 # ==================================================
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
 from rabc.driver import main
 

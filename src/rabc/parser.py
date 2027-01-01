@@ -10,6 +10,7 @@
 
 import os
 import pprint
+import re
 import sys
 from .i18n import position, set_language, t
 from .lexer import tokenize, LexError
@@ -18,6 +19,12 @@ LEVELS = [("||",), ("&&",), ("==", "!="), ("<", ">", "<=", ">="), ("+", "-"), ("
 
 TYPE_NAMES = tuple(f"{sign}{bits}" for sign in "iu" for bits in (8, 16, 32, 64, 128)
                    ) + ("f16", "f32", "f64", "bool")
+
+MODULES = {"io": ("input",), "str": ()}
+STRING_SIZE = 255
+MAX_STRING_SIZE = 4096
+ESCAPES = {"n": "\n", "t": "\t", '"': '"', "\\": "\\"}
+
 
 class ParseError(Exception):
     pass
@@ -49,6 +56,8 @@ class Parser:
     def __init__(self, tokens):
         self.tokens = tokens
         self.pos = 0
+        self.modules = set()
+        self.imported = set()
 
     def peek(self):
         return self.tokens[self.pos]
@@ -77,7 +86,69 @@ class Parser:
             self.error(t("a_name"))
         return self.advance().text
 
+    def ahead(self, offset):
+        return self.tokens[min(self.pos + offset, len(self.tokens) - 1)].text
+
+    def include(self):
+# include std::io;   oppure   include [input] from std::io;
+#
+# ------ en
+#
+# include std::io;   or   include [input] from std::io;
+        self.expect("include")
+        wanted = []
+
+        if self.accept("["):
+            wanted.append(self.name())
+
+            while self.accept(","):
+                wanted.append(self.name())
+            self.expect("]")
+            self.expect("from")
+
+        self.expect("std")
+        self.expect("::")
+        module = self.peek().text
+
+        if module not in MODULES:
+            self.error("'io' / 'str'")
+        self.advance()
+
+        for name in wanted:
+            if name not in MODULES[module]:
+                raise ParseError(t("not_in_module", name=name, module=module))
+            self.imported.add(name)
+
+        if not wanted:
+            self.modules.add(module)
+        self.expect(";")
+
+    def string_type(self):
+        token = self.peek()
+        self.expect("std")
+        self.expect("::")
+        self.expect("str")
+
+        if "str" not in self.modules:
+            raise ParseError(f"{position(token.line, token.column)}: "
+                             + t("needs_include", module="str"))
+        size = STRING_SIZE
+
+        if self.accept("["):
+            if self.peek().kind != "NUMBER":
+                self.error(t("a_size"))
+            size = int(self.advance().text)
+
+            if not 1 <= size <= MAX_STRING_SIZE:
+                raise ParseError(t("bad_size", size=size, limit=MAX_STRING_SIZE))
+            self.expect("]")
+
+        return f"str:{size}"
+
     def type(self):
+        if self.peek().text == "std" and self.ahead(2) == "str":
+            return self.string_type()
+
         if self.peek().text not in TYPE_NAMES:
             self.error(t("a_type"))
         return self.advance().text
@@ -89,6 +160,9 @@ class Parser:
 #
 # reads all functions until the end of the source
         functions = []
+
+        while self.peek().text == "include":
+            self.include()
 
         while self.peek().kind != "EOF":
             functions.append(self.function())
@@ -169,7 +243,16 @@ class Parser:
     def simple_statement(self):
         word = self.peek().text
 
-        if word in ("open", "locked") + TYPE_NAMES:
+        if word == "std" and self.ahead(2) == "io":
+            return self.full_input()
+
+        if word == "input" and "input" in self.imported and self.ahead(1) == "<":
+            self.advance()
+            return self.input_target()
+
+        is_string = word == "std" and self.ahead(2) == "str"
+
+        if word in ("open", "locked") + TYPE_NAMES or is_string:
             mode = self.advance().text if word in ("open", "locked") else "locked"
             var_type = self.type()
 
@@ -177,9 +260,9 @@ class Parser:
                 return self.array_declaration(mode, var_type)
 
             name = self.name()
-            self.expect("=")
+            value = self.expression() if self.accept("=") else None
 
-            return ("declare", mode, var_type, name, self.expression())
+            return ("declare", mode, var_type, name, value)
         
         name = self.name()
 
@@ -219,6 +302,28 @@ class Parser:
             return ("call", name, self.comma_list(self.expression))
         self.error(t("or_call"))
 
+    def full_input(self):
+        token = self.peek()
+
+        for text in ("std", "::", "io", "::", "input"):
+            self.expect(text)
+
+        if "io" not in self.modules and "input" not in self.imported:
+            raise ParseError(f"{position(token.line, token.column)}: "
+                             + t("needs_include", module="io"))
+        return self.input_target()
+
+    def input_target(self):
+# la freccia <- salva quello che scrive l'utente in una variabile
+#
+# ------ en
+#
+# the <- arrow stores what the user types into a variable
+        self.expect("<")
+        self.expect("-")
+
+        return ("input", self.name())
+
     def array_declaration(self, mode, var_type):
 # legge per esempio: i32[6] numbers = [1, 2, 3]
 #
@@ -231,10 +336,11 @@ class Parser:
 
         self.expect("]")
         name = self.name()
-        self.expect("=")
-        self.expect("[")
-
         values = []
+
+        if not self.accept("="):
+            return ("array", mode, var_type, size, name, None)
+        self.expect("[")
 
         if not self.accept("]"):
             values.append(self.expression())
@@ -369,6 +475,10 @@ class Parser:
         
         if token.kind == "NUMBER":
             return ("number", int(self.advance().text))
+        
+        if token.kind == "STRING":
+            raw = self.advance().text[1:-1]
+            return ("string", re.sub(r"\\(.)", lambda found: ESCAPES[found[1]], raw))
         
         if token.text in ("true", "false"):
             return ("bool", self.advance().text == "true")

@@ -25,14 +25,17 @@ i32 main() {
 };
 """
 
+INCLUDES = "include std::io;\ninclude std::str;\n"
 
-def run(code, lang="en"):
+
+def run(code, lang="en", typed=""):
     with tempfile.TemporaryDirectory() as folder:
         Path(folder, "config.yaml").write_text(f"lang: {lang}\n", encoding="utf-8")
         path = Path(folder, "t.rab")
         path.write_text(code, encoding="utf-8")
         
-        return subprocess.run([str(build(path))], capture_output=True, text=True)
+        return subprocess.run([str(build(path))], capture_output=True, text=True,
+                              input=typed, encoding="utf-8")
 
 
 def main(code):
@@ -173,6 +176,48 @@ class CompilerTest(unittest.TestCase):
     def test_length_needs_parentheses(self):
         with self.assertRaises(ParseError):
             run(main("i32[2] a = [1]; print(a.length);"))
+
+    def test_strings_and_input(self):
+        code = INCLUDES + main(
+            'print("qual è il tuo nome?"); open std::str nome; std::io::input <- nome;'
+            'open i8 eta; std::io::input <- eta;'
+            'print("Ciao " + nome + "! Tra un anno farai " + (eta + 1) + " anni.");'
+            'print(length(nome)); print(nome == "Piè"); std::str x = "a" + 1.5 + true; print(x);')
+        self.assertEqual(run(code, typed="Piè\n17\n").stdout.splitlines(),
+                         ["qual è il tuo nome?", "Ciao Piè! Tra un anno farai 18 anni.",
+                          "3", "true", "a1.5true"])
+
+    def test_input_types_and_import(self):
+        code = "include [input] from std::io;\n" + main(
+            "open u128 a; input <- a; open i8 b; input <- b; open f32 c; input <- c;"
+            "open bool d; input <- d; print(a); print(b); print(c); print(d);")
+        typed = f"{2 ** 128 - 1}\n-128\n2.5\ntrue\n"
+        self.assertEqual(run(code, typed=typed).stdout.split(),
+                         [str(2 ** 128 - 1), "-128", "2.5", "true"])
+
+    def test_bad_input(self):
+        for var_type, typed in (("i8", "128"), ("i8", "ciao"), ("i8", ""), ("u8", "-1"),
+                                ("u128", str(2 ** 128)), ("f32", "1e99"), ("f64", "2x"),
+                                ("bool", "si"), ("std::str[3]", "ciao")):
+            code = INCLUDES + main(f"open {var_type} a; std::io::input <- a;")
+            self.assertEqual(run(code, typed=typed + "\n").returncode, 101, (var_type, typed))
+
+    def test_default_values_and_less_than_negative(self):
+        code = INCLUDES + main("open i32 a; open f64 b; open bool c; open std::str d;"
+                               "open i32[3] e; print(a); print(b); print(c); print(d);"
+                               "print(length(e)); print(a<-1);")
+        self.assertEqual(run(code).stdout, "0\n0\nfalse\n\n0\nfalse\n")
+
+    def test_string_errors(self):
+        for code in ('std::str a = "x"; a = "y";', "std::str a;", "i32 a;",
+                     'std::str a = 1;', 'print("a" - 1);', "open std::str[2][2] a;"):
+            with self.assertRaises(CompileError):
+                run(INCLUDES + main(code))
+        for code in (main("open std::str a;"), main("open i8 a; std::io::input <- a;")):
+            with self.assertRaises(ParseError):
+                run(code)
+        long = INCLUDES + main('open std::str[3] a; a = "ciao";')
+        self.assertEqual(run(long).returncode, 101)
 
     def test_missing_return(self):
         with self.assertRaises(CompileError):

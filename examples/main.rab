@@ -1,3 +1,8 @@
+// Include dei moduli della libreria standard.
+// Imports from the standard library.
+include std::str;
+include std::io;
+
 // Restituisce il valore assoluto di un numero intero.
 // Returns the absolute value of an integer.
 i32 absolute(i32 value) {
@@ -31,16 +36,14 @@ bool is_even(i32 value) {
 };
 
 i32 main() {
-    // Dichiarazione: locked rende la variabile non riassegnabile.
-    // Declaration: locked variables cannot be reassigned.
+    // locked e il tipo predefinito: questi valori non possono cambiare.
+    // locked is the default: these values cannot be reassigned.
     i16 small = 1000;
     u16 natural = 60000;
     f16 ratio = 1.5;
     f32 scale = -2.5;
     f64 pi = 3.141592653589793;
 
-    // Richiama le funzioni definite prima di main.
-    // Calls the functions defined before main.
     print(absolute(-12));
     print(maximum(7, 12));
     print(small);
@@ -49,50 +52,75 @@ i32 main() {
     print(scale);
     print(pi);
 
-    // open permette di modificare una variabile con l'operatore =.
-    // open allows a variable to be modified with the = operator.
+    // open rende una variabile modificabile.
+    // open makes a variable changeable.
     open i32 i = 0;
     open i32 total = 0;
 
-    // Il ciclo while continua finche i resta minore di 5.
-    // The while loop continues while i remains less than 5.
     while (i < 5) {
-        // Stampa solo i numeri pari.
-        // Prints only even numbers.
         if (is_even(i)) {
             print(i);
         };
         total = sum(total, i);
-        i = i + 1;
+        i++;
     };
     print(total);
 
-    // for ha inizializzazione, condizione e incremento.
-    // for has initialization, condition and increment.
-    for (open i32 n = 1; n < 4; n = n + 1) {
+    // for usa inizializzazione, condizione e passo.
+    // for uses initialization, condition and step.
+    for (open i32 n = 1; n <= 3; n++) {
         print(n * n);
     };
 
-    // Gli operatori decimali supportano addizione e moltiplicazione.
-    // Decimal values support addition and multiplication.
     open f16 doubled = ratio * 2.0;
-    doubled = doubled + ratio;
+    doubled += ratio;
     print(doubled);
 
-    // && e || evitano di valutare il secondo operando quando non necessario.
-    // && and || avoid evaluating the second operand when unnecessary.
+    // Confronto e operatori logici.
+    // Comparison and logical operators.
+    print(i >= 5);
     print(false && 1 / 0 == 0);
     print(true || 1 / 0 == 0);
     print(is_even(10));
 
+    // Conversione tra tipi numerici.
+    // Conversion between numeric types.
+    print(f64(small) / f64(2));
+    print(i32(-2.9));
 
+    // Array con capacita fissa e metodi push/pop.
+    // Fixed-capacity array with push/pop methods.
     open i32[6] numbers = [1, 2, 3, 4, 5];
-    
     numbers.push(6);
     numbers[0] = 10;
-    print(numbers.length()); // 6
-    print(length(numbers)); // 6
-    print(numbers.pop()); // 6
+    numbers[1] += 5;
+    numbers[2]++;
+    numbers[3] -= 1;
+
+    print(length(numbers));
+    print(numbers.length());
+    print(numbers[0]);
+    print(numbers[1]);
+    print(numbers[2]);
+    print(numbers[3]);
+    print(numbers.pop());
+    print(numbers.length());
+
+    // Stringhe di lunghezza fissa e input da tastiera.
+    // Fixed-length strings and keyboard input.
+    print("What's your name?");
+    open std::str[32] name = "";
+    std::io::input <- name;
+
+    print("Hello " + name + "!");
+    print("Name's chars:");
+    print(length(name));
+
+    open i32 age = 0;
+    print("How old are you?");
+    std::io::input <- age;
+    print("In a year: ");
+    print(age + 1);
 
     return 0;
 };

@@ -3,6 +3,18 @@
   "scopeName": "source.rab",
   "patterns": [
     {
+      "name": "string.quoted.double.rab",
+      "match": "\"(\\\\.|[^\"\\\\])*\""
+    },
+    {
+      "name": "keyword.control.import.rab",
+      "match": "\\b(include|from)\\b"
+    },
+    {
+      "name": "storage.type.string.rab",
+      "match": "\\bstd::str\\b"
+    },
+    {
       "name": "comment.line.double-slash.rab",
       "match": "//.*$"
     },
@@ -36,7 +48,7 @@
     },
     {
       "name": "keyword.operator.rab",
-      "match": "==|!=|<=|>=|\\+\\+|\\+=|-=|&&|\\|\\||[-+*/%<>=!.]"
+      "match": "<-|==|!=|<=|>=|\\+\\+|\\+=|-=|&&|\\|\\||[-+*/%<>=!.]"
     }
   ]
 }

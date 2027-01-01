@@ -97,6 +97,22 @@ print(numbers.pop());     // 6
 
 Il numero tra quadre è la capacità massima. Il programma si ferma se l'indice è fuori dai limiti, se si fa `push` su un array pieno o `pop` su uno vuoto. Un array `locked` non si può modificare. Limite: 64 KB per array; non si possono ancora passare alle funzioni.
 
+**Stringhe e input**
+
+```cpp
+include std::io;     // oppure: include [input] from std::io;
+include std::str;
+
+i32 main() {
+    open std::str name;
+    std::io::input <- name;
+    print("Ciao " + name + "!");
+    return 0;
+};
+```
+
+`std::str` contiene fino a 255 byte, `std::str[N]` fino a N (massimo 4096). Con `+` si uniscono testi, numeri e `bool`; con `==` e `!=` si confrontano. Un input non valido o un testo troppo lungo fermano il programma. Una variabile `open` senza valore vale `0`, `false`, `""` o un array vuoto. Su Windows le lettere accentate scritte dall'utente possono non essere lette correttamente.
+
 **Operatori**, dalla priorità più bassa: `||`, poi `&&`, `== !=`, `< > <= >=`, `+ -`, `* / %`, infine `!` e `-` davanti a un valore.
 
 **Istruzioni:** `if` / `else if` / `else`, `while`, `for (inizio; condizione; passo)`, `return`, `print(valore)`.
@@ -138,23 +154,22 @@ python -m unittest
 
 ```
 rab/
-├── main.py          punto di ingresso
-├── config.yaml      lingua e hover
-├── bin/rab.cmd      comando rab per Windows
-├── rabc/            il compilatore
-│   ├── lexer.py
-│   ├── parser.py
-│   ├── compiler.py
-│   ├── driver.py
-│   └── i18n.py
+├── main.py            punto di ingresso
+├── config.yaml        lingua e hover
+├── bin/rab.cmd        comando rab per Windows
+├── src/
+│   ├── rabc/          il compilatore
+│   └── modules/std/   la libreria standard
+│       ├── io/
+│       └── str/
 ├── tests/
 ├── examples/
-└── editor/vscode/   estensione VS Code
+└── editor/vscode/     estensione VS Code
 ```
 
 ### Limiti attuali
 
-- Mancano `struct`, stringhe, ownership e moduli.
+- Mancano `struct`, stringhe illimitate, ownership e moduli.
 - La ricorsione troppo profonda non è controllata.
 
 ### Licenza
@@ -258,6 +273,22 @@ print(numbers.pop());     // 6
 
 The number in brackets is the maximum capacity. The program stops on an index out of bounds, on `push` to a full array or `pop` from an empty one. A `locked` array cannot be changed. Limit: 64 KB per array; arrays cannot be passed to functions yet.
 
+**Strings and input**
+
+```cpp
+include std::io;     // or: include [input] from std::io;
+include std::str;
+
+i32 main() {
+    open std::str name;
+    std::io::input <- name;
+    print("Hello " + name + "!");
+    return 0;
+};
+```
+
+`std::str` holds up to 255 bytes, `std::str[N]` up to N (at most 4096). `+` joins text, numbers and `bool`; `==` and `!=` compare. Invalid input or text that is too long stops the program. An `open` variable without a value is `0`, `false`, `""` or an empty array. On Windows, accented letters typed by the user may not be read correctly.
+
 **Operators**, from lowest precedence: `||`, then `&&`, `== !=`, `< > <= >=`, `+ -`, `* / %`, and finally `!` and `-` in front of a value.
 
 **Statements:** `if` / `else if` / `else`, `while`, `for (start; condition; step)`, `return`, `print(value)`.
@@ -299,23 +330,22 @@ python -m unittest
 
 ```
 rab/
-├── main.py          entry point
-├── config.yaml      language and hovers
-├── bin/rab.cmd      the rab command for Windows
-├── rabc/            the compiler
-│   ├── lexer.py
-│   ├── parser.py
-│   ├── compiler.py
-│   ├── driver.py
-│   └── i18n.py
+├── main.py            entry point
+├── config.yaml        language and hovers
+├── bin/rab.cmd        the rab command for Windows
+├── src/
+│   ├── rabc/          the compiler
+│   └── modules/std/   the standard library
+│       ├── io/
+│       └── str/
 ├── tests/
 ├── examples/
-└── editor/vscode/   VS Code extension
+└── editor/vscode/     VS Code extension
 ```
 
 ### Current limitations
 
-- No `struct`, strings, ownership or modules yet.
+- No `struct`, unlimited strings, ownership or modules yet.
 - Very deep recursion is not checked.
 
 ### License

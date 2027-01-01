@@ -299,6 +299,71 @@ hovers:
       print(a.length());     // 2
       ```
 
+    "include": |
+      **include — modules**
+
+      Makes a module of the Rab standard library available. It goes at the top of the file.
+
+      ```rab
+      include std::io;
+      ```
+
+    "from": |
+      **from — selective include**
+
+      Includes only the listed names, which can then be written without `std::`.
+
+      ```rab
+      include [input] from std::io;
+      ```
+
+    "std": |
+      **std — standard library**
+
+      The modules that come with Rab.
+
+      ```rab
+      std::str name;
+      ```
+
+    "io": |
+      **std::io — input and output**
+
+      Contains `input`.
+
+      ```rab
+      include std::io;
+      ```
+
+    "input": |
+      **std::io::input — read from the user**
+
+      Reads a line into an `open` variable. The program stops if it does not fit the type.
+
+      ```rab
+      open i8 age;
+      std::io::input <- age;
+      ```
+
+    "<-": |
+      **<- — input operator**
+
+      Reads a value from the user and stores it in an `open` variable.
+
+      ```rab
+      open i32 age;
+      std::io::input <- age;
+      ```
+
+    "str": |
+      **std::str — text**
+
+      Text up to 255 bytes, or the size you give. Join it with `+`.
+
+      ```rab
+      open std::str[32] name = "Rab";
+      ```
+
     "bool": |
       **bool — boolean**
 
@@ -850,6 +915,71 @@ hovers:
       i32[6] a = [1, 2];
       print(length(a));      // 2
       print(a.length());     // 2
+      ```
+
+    "include": |
+      **include — moduli**
+
+      Rende disponibile un modulo della libreria standard di Rab. Va in cima al file.
+
+      ```rab
+      include std::io;
+      ```
+
+    "from": |
+      **from — include selettivo**
+
+      Include solo i nomi elencati, che poi si scrivono senza `std::`.
+
+      ```rab
+      include [input] from std::io;
+      ```
+
+    "std": |
+      **std — libreria standard**
+
+      I moduli già inclusi in Rab.
+
+      ```rab
+      std::str name;
+      ```
+
+    "io": |
+      **std::io — input e output**
+
+      Contiene `input`.
+
+      ```rab
+      include std::io;
+      ```
+
+    "input": |
+      **std::io::input — legge dall'utente**
+
+      Legge una riga in una variabile `open`. Se non è adatta al tipo, il programma si ferma.
+
+      ```rab
+      open i8 age;
+      std::io::input <- age;
+      ```
+
+    "<-": |
+      **<- — operatore di input**
+
+      Legge un valore dall'utente e lo salva in una variabile `open`.
+
+      ```rab
+      open i32 age;
+      std::io::input <- age;
+      ```
+
+    "str": |
+      **std::str — testo**
+
+      Testo fino a 255 byte, o alla dimensione indicata. Si unisce con `+`.
+
+      ```rab
+      open std::str[32] name = "Rab";
       ```
 
     "bool": |
