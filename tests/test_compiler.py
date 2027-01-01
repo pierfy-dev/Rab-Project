@@ -219,6 +219,32 @@ class CompilerTest(unittest.TestCase):
         long = INCLUDES + main('open std::str[3] a; a = "ciao";')
         self.assertEqual(run(long).returncode, 101)
 
+    def test_ownership(self):
+        code = INCLUDES + main(
+            'open std::str a = "ciao"; std::str b = a; print(b); a = "nuovo"; print(a);'
+            'std::str c = a.clone(); print(a + " " + c); print(a.clone() == c);'
+            'open std::str d = ""; for (open i32 i = 0; i < 1000; i++) { d = d + "x"; };'
+            'print(length(d)); d = d; print(length(d));'
+            'if (true) { std::str e = d; print(length(e)); }; d = b.clone(); print(d);'
+            'std::str[8] f = d; std::str g = f; print(f + g);')
+        self.assertEqual(run(code).stdout.split("\n")[:-1],
+                         ["ciao", "nuovo", "nuovo nuovo", "true", "1000", "1000",
+                          "1000", "ciao", "ciaociao"])
+
+    def test_long_input(self):
+        code = INCLUDES + main("open std::str a; std::io::input <- a; print(length(a));")
+        self.assertEqual(run(code, typed="x" * 5000 + "\n").stdout, "5000\n")
+
+    def test_use_after_move(self):
+        for code in ('std::str a = "x"; std::str b = a; print(a);',
+                     'std::str a = "x"; std::str b = a; std::str c = a;',
+                     'std::str a = "x"; if (true) { std::str b = a; }; print(a);',
+                     'std::str a = "x"; open i32 i = 0; while (i < 2) { std::str b = a; i++; };',
+                     'std::str a = "x"; std::str b = a; print(length(a));',
+                     'i32 a = 1; i32 b = a.clone();'):
+            with self.assertRaises(CompileError, msg=code):
+                run(INCLUDES + main(code))
+
     def test_missing_return(self):
         with self.assertRaises(CompileError):
             run("i32 main() { if (true) { return 0; }; };")

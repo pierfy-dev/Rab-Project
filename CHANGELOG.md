@@ -4,7 +4,18 @@
 
 ## Italiano
 
-### 0.4.0 - 31/12/2026
+### 0.5.0-beta.1 - 01/01/2027
+
+#### Aggiunto
+
+- Ownership per `std::str`: spostamento, `clone()` e liberazione automatica della memoria.
+- Errore di compilazione se si usa una stringa già spostata.
+
+#### Cambiato
+
+- `std::str` ora è illimitata (prima 255 byte).
+
+### 0.4.0-beta.1 - 31/12/2026
 
 #### Aggiunto
 
@@ -14,7 +25,7 @@
 - Variabili `open` senza valore iniziale.
 - Codice riorganizzato in `src/rabc` e `src/modules/std`.
 
-### 0.3.0 - 31/12/2026
+### 0.3.0-beta.1 - 31/12/2026
 
 #### Aggiunto
 
@@ -30,7 +41,7 @@
 - Gli array non si possono passare alle funzioni.
 - Ogni array può occupare al massimo 64 KB.
 
-### 0.2.0 - 31/12/2026
+### 0.2.0-beta.1 - 31/12/2026
 
 #### Aggiunto
 
@@ -39,9 +50,9 @@
 - Operatori `<=`, `>=`, `+=`, `-=`, `++`.
 - VS Code: hover per i nuovi operatori.
 
-### 0.1.0 - 31/12/2026
+### 0.1.0-beta.1 - 31/12/2026
 
-Prima versione pubblica.
+Prima versione beta pubblica.
 
 #### Linguaggio
 
@@ -64,7 +75,18 @@ Prima versione pubblica.
 
 ## English
 
-### 0.4.0 - 2026-12-31
+### 0.5.0-beta.1 - 2027-01-01
+
+#### Added
+
+- Ownership for `std::str`: moves, `clone()` and automatic memory release.
+- Compile error when a moved string is used.
+
+#### Changed
+
+- `std::str` is now unlimited (it was 255 bytes).
+
+### 0.4.0-beta.1 - 2026-12-31
 
 #### Added
 
@@ -74,7 +96,7 @@ Prima versione pubblica.
 - `open` variables without an initial value.
 - Code reorganized into `src/rabc` and `src/modules/std`.
 
-### 0.3.0 - 2026-12-31
+### 0.3.0-beta.1 - 2026-12-31
 
 #### Added
 
@@ -90,7 +112,7 @@ Prima versione pubblica.
 - Arrays cannot be passed to functions.
 - Each array can take at most 64 KB.
 
-### 0.2.0 - 2026-12-31
+### 0.2.0-beta.1 - 2026-12-31
 
 #### Added
 
@@ -99,9 +121,9 @@ Prima versione pubblica.
 - `<=`, `>=`, `+=`, `-=`, `++` operators.
 - VS Code: hovers for the new operators.
 
-### 0.1.0 - 2026-12-31
+### 0.1.0-beta.1 - 2026-12-31
 
-First public version.
+First public beta version.
 
 #### Language
 

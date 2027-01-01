@@ -21,7 +21,6 @@ TYPE_NAMES = tuple(f"{sign}{bits}" for sign in "iu" for bits in (8, 16, 32, 64, 
                    ) + ("f16", "f32", "f64", "bool")
 
 MODULES = {"io": ("input",), "str": ()}
-STRING_SIZE = 255
 MAX_STRING_SIZE = 4096
 ESCAPES = {"n": "\n", "t": "\t", '"': '"', "\\": "\\"}
 
@@ -132,7 +131,7 @@ class Parser:
         if "str" not in self.modules:
             raise ParseError(f"{position(token.line, token.column)}: "
                              + t("needs_include", module="str"))
-        size = STRING_SIZE
+        size = 0
 
         if self.accept("["):
             if self.peek().kind != "NUMBER":
@@ -272,7 +271,7 @@ class Parser:
         if self.accept("."):
             node = self.method(name)
 
-            if node[0] == "length":
+            if node[0] in ("length", "clone"):
                 self.error("'='")
             return node
 
@@ -375,13 +374,13 @@ class Parser:
 # numbers.push(x), numbers.pop() and numbers.length()
         word = self.peek().text
 
-        if word not in ("push", "pop", "length"):
-            self.error("'push', 'pop' / 'length'")
+        if word not in ("push", "pop", "length", "clone"):
+            self.error("'push', 'pop', 'length' / 'clone'")
         self.advance()
 
         self.expect("(")
 
-        if word in ("pop", "length"):
+        if word in ("pop", "length", "clone"):
             self.expect(")")
             return (word, name)
 

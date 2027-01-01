@@ -73,7 +73,7 @@ npm install
 
 ## Limitazioni conosciute
 
-- Le stringhe hanno una lunghezza massima e non si passano alle funzioni.
+- Le stringhe non si possono ancora passare alle funzioni.
 - Non sono presenti strutture dati definite dall'utente o puntatori.
 - Gli array non si possono passare alle funzioni.
 - Non sono presenti moduli o package.
@@ -161,7 +161,7 @@ npm install
 
 ## Known limitations
 
-- Strings have a maximum length and cannot be passed to functions.
+- Strings cannot be passed to functions yet.
 - User-defined data structures and pointers are not supported.
 - Arrays cannot be passed to functions.
 - Modules and packages are not supported.

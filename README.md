@@ -6,7 +6,7 @@
 
 Rab è un linguaggio di programmazione sperimentale, compilato in codice nativo tramite LLVM. Ha una sintassi vicina al C++ e punta a velocità e sicurezza. Il compilatore è scritto in Python.
 
-> **Stato:** versione iniziale (0.x). La sintassi può cambiare e non ci sono garanzie di sicurezza. Non usarlo per software importante.
+> **Stato:** beta 0.5.0-beta.1. La sintassi può cambiare e non ci sono garanzie di sicurezza. Non usarlo per software importante.
 
 ### Requisiti
 
@@ -111,7 +111,18 @@ i32 main() {
 };
 ```
 
-`std::str` contiene fino a 255 byte, `std::str[N]` fino a N (massimo 4096). Con `+` si uniscono testi, numeri e `bool`; con `==` e `!=` si confrontano. Un input non valido o un testo troppo lungo fermano il programma. Una variabile `open` senza valore vale `0`, `false`, `""` o un array vuoto. Su Windows le lettere accentate scritte dall'utente possono non essere lette correttamente.
+`std::str[N]` contiene fino a N byte (massimo 4096). Con `+` si uniscono testi, numeri e `bool`; con `==` e `!=` si confrontano. Un input non valido o un testo troppo lungo fermano il programma. Una variabile `open` senza valore vale `0`, `false`, `""` o un array vuoto. Su Windows le lettere accentate scritte dall'utente possono non essere lette correttamente.
+
+**Ownership**
+
+Ogni `std::str` ha un solo proprietario. `b = a` sposta il testo, `a.clone()` ne fa una copia, e la memoria viene liberata quando il proprietario esce dal blocco. `std::str` è illimitata; `std::str[N]` resta a dimensione fissa e si copia.
+
+```cpp
+std::str a = "ciao";
+std::str b = a;           // a passa il testo a b
+print(a);                 // errore: a non lo possiede più
+std::str c = b.clone();   // due testi separati
+```
 
 **Operatori**, dalla priorità più bassa: `||`, poi `&&`, `== !=`, `< > <= >=`, `+ -`, `* / %`, infine `!` e `-` davanti a un valore.
 
@@ -169,7 +180,7 @@ rab/
 
 ### Limiti attuali
 
-- Mancano `struct`, stringhe illimitate, ownership e moduli.
+- Mancano `struct`, borrowing e moduli.
 - La ricorsione troppo profonda non è controllata.
 
 ### Licenza
@@ -182,7 +193,7 @@ MIT License — vedi LICENSE.
 
 Rab is an experimental programming language, compiled to native code through LLVM. Its syntax is close to C++ and it aims for speed and safety. The compiler is written in Python.
 
-> **Status:** early version (0.x). The syntax may change and there are no safety guarantees. Do not use it for important software.
+> **Status:** beta 0.5.0-beta.1. The syntax may change and there are no safety guarantees. Do not use it for important software.
 
 ### Requirements
 
@@ -287,7 +298,18 @@ i32 main() {
 };
 ```
 
-`std::str` holds up to 255 bytes, `std::str[N]` up to N (at most 4096). `+` joins text, numbers and `bool`; `==` and `!=` compare. Invalid input or text that is too long stops the program. An `open` variable without a value is `0`, `false`, `""` or an empty array. On Windows, accented letters typed by the user may not be read correctly.
+`std::str[N]` holds up to N bytes (at most 4096). `+` joins text, numbers and `bool`; `==` and `!=` compare. Invalid input or text that is too long stops the program. An `open` variable without a value is `0`, `false`, `""` or an empty array. On Windows, accented letters typed by the user may not be read correctly.
+
+**Ownership**
+
+Every `std::str` has exactly one owner. `b = a` moves the text, `a.clone()` copies it, and the memory is freed when the owner leaves its block. `std::str` is unlimited; `std::str[N]` keeps a fixed size and is copied.
+
+```cpp
+std::str a = "hello";
+std::str b = a;           // a gives its text to b
+print(a);                 // error: a does not own it any more
+std::str c = b.clone();   // two separate texts
+```
 
 **Operators**, from lowest precedence: `||`, then `&&`, `== !=`, `< > <= >=`, `+ -`, `* / %`, and finally `!` and `-` in front of a value.
 
@@ -345,7 +367,7 @@ rab/
 
 ### Current limitations
 
-- No `struct`, unlimited strings, ownership or modules yet.
+- No `struct`, borrowing or modules yet.
 - Very deep recursion is not checked.
 
 ### License

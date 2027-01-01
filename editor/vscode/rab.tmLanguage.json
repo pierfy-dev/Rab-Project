@@ -40,7 +40,7 @@
     },
     {
       "name": "support.function.rab",
-      "match": "\\b(print|push|pop|length)\\b(?=\\s*\\()"
+      "match": "\\b(print|push|pop|length|clone)\\b(?=\\s*\\()"
     },
     {
       "name": "entity.name.function.rab",

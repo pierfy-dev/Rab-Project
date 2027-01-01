@@ -95,6 +95,69 @@ bad:
 FLOAT_MAXIMUM = {"f16": 65504.0, "f32": 3.4028234663852886e38, "f64": 1.7976931348623157e308}
 
 
+# legge una riga lunga quanto serve; restituisce null se non è valida
+#
+# ------ en
+#
+# reads a line of any length; returns null if it is not valid
+READ_TEXT = r"""define internal ptr @read_text() {
+entry:
+  %flushed = call i32 @fflush(ptr null)
+  %first = call ptr @malloc(i64 64)
+  %none = icmp eq ptr %first, null
+  br i1 %none, label %nomemory, label %next
+next:
+  %buffer = phi ptr [ %first, %entry ], [ %buffer, %skip ], [ %current, %store ]
+  %size = phi i64 [ 64, %entry ], [ %size, %skip ], [ %room, %store ]
+  %length = phi i64 [ 0, %entry ], [ %length, %skip ], [ %longer, %store ]
+  %c = call i32 @getchar()
+  %eof = icmp eq i32 %c, -1
+  br i1 %eof, label %at_end, label %check
+at_end:
+  %nothing = icmp eq i64 %length, 0
+  br i1 %nothing, label %bad, label %done
+check:
+  %newline = icmp eq i32 %c, 10
+  br i1 %newline, label %done, label %other
+other:
+  %return = icmp eq i32 %c, 13
+  br i1 %return, label %skip, label %zero
+skip:
+  br label %next
+zero:
+  %nul = icmp eq i32 %c, 0
+  br i1 %nul, label %bad, label %fits
+fits:
+  %needed = add i64 %length, 2
+  %full = icmp ugt i64 %needed, %size
+  br i1 %full, label %grow, label %store
+grow:
+  %double = mul i64 %size, 2
+  %bigger = call ptr @realloc(ptr %buffer, i64 %double)
+  %failed = icmp eq ptr %bigger, null
+  br i1 %failed, label %nomemory, label %store
+store:
+  %current = phi ptr [ %buffer, %fits ], [ %bigger, %grow ]
+  %room = phi i64 [ %size, %fits ], [ %double, %grow ]
+  %here = getelementptr i8, ptr %current, i64 %length
+  %byte = trunc i32 %c to i8
+  store i8 %byte, ptr %here
+  %longer = add i64 %length, 1
+  br label %next
+done:
+  %end = getelementptr i8, ptr %buffer, i64 %length
+  store i8 0, ptr %end
+  ret ptr %buffer
+bad:
+  call void @free(ptr %buffer)
+  ret ptr null
+nomemory:
+  call i32 @puts(ptr @memory)
+  call void @exit(i32 101)
+  unreachable
+}"""
+
+
 class InputModule:
     def read_input(self, name, scope):
         var_type, mode, pointer = self.lookup(scope, name)
@@ -104,6 +167,12 @@ class InputModule:
 
         if mode == "locked":
             raise CompileError(t("is_locked", name=name))
+
+        if var_type == "str:0":
+            text = self.value("call ptr @read_text()")
+            self.panic_if(self.value(f"icmp eq ptr {text}, null"), "input")
+            self.replace_text(pointer, text)
+            return
 
         is_string = var_type.startswith("str:")
         size = int(var_type[4:]) if is_string else 255

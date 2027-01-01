@@ -9,8 +9,8 @@
 
 import sys
 
-from modules.std.io.input import InputModule, PARSE_INTEGER, READ_LINE
-from modules.std.str.str import CHARACTERS, StringModule, TEXT_INTEGER
+from modules.std.io.input import InputModule, PARSE_INTEGER, READ_LINE, READ_TEXT
+from modules.std.str.str import CHARACTERS, COPY_TEXT, StringModule, TEXT_INTEGER
 from .common import (ARITHMETIC, COMPARISONS, CompileError, FLOATS, FLOAT_OPERATIONS, INTS,
                      MAX_ARRAY_BYTES, PRINT_INTEGER, TYPES, add_position, always_returns,
                      float_constant, integer_limits, is_literal, string_constant)
@@ -24,6 +24,8 @@ class Compiler(StringModule, InputModule):
         self.arrays = {}
         self.sizes = {}
         self.texts = []
+        self.moved = set()
+        self.heap = set()
 
     def new(self, prefix):
         self.counter += 1
@@ -91,6 +93,10 @@ class Compiler(StringModule, InputModule):
             'declare i32 @getchar()',
             'declare i32 @fflush(ptr)',
             'declare i64 @strlen(ptr)',
+            'declare ptr @malloc(i64)',
+            'declare ptr @realloc(ptr, i64)',
+            'declare void @free(ptr)',
+            string_constant("memory", t("run_memory")),
             'declare i32 @strcmp(ptr, ptr)',
             'declare ptr @strcpy(ptr, ptr)',
             'declare ptr @strcat(ptr, ptr)',
@@ -105,7 +111,8 @@ class Compiler(StringModule, InputModule):
                 for sign in "su":
                     out.append(f"declare {{i{bits}, i1}} "
                                f"@llvm.{sign}{name}.with.overflow.i{bits}(i{bits}, i{bits})")
-        out += [PRINT_INTEGER, TEXT_INTEGER, READ_LINE, PARSE_INTEGER, CHARACTERS]
+        out += [PRINT_INTEGER, TEXT_INTEGER, READ_LINE, PARSE_INTEGER, CHARACTERS,
+                COPY_TEXT, READ_TEXT]
 
         for function in functions:
             try:
@@ -147,6 +154,7 @@ class Compiler(StringModule, InputModule):
         
         self.return_type = return_type
         self.lines, self.allocas = [], []
+        self.moved, self.heap = set(), set()
         scope, arguments = {}, []
 
         for var_type, param in params:
@@ -183,6 +191,13 @@ class Compiler(StringModule, InputModule):
         scope = dict(outer)
         for node in block:
             self.statement(node, scope)
+
+# alla fine del blocco le stringhe create qui vengono liberate
+#
+# ------ en
+#
+# at the end of the block the strings created here are freed
+        self.free_strings(scope, outer)
 
     def statement(self, node, scope):
         try:
@@ -231,9 +246,7 @@ class Compiler(StringModule, InputModule):
                 raise CompileError(t("is_locked", name=node[1]))
 
             if var_type.startswith("str:"):
-                value_type, value = self.expression(node[2], scope)
-                self.check(value_type, "str", f"'{node[1]}'")
-                self.copy_string(value, pointer, int(var_type[4:]))
+                self.assign_string(node, scope)
                 return
             
             value_type, value = self.expression(node[2], scope, var_type)
@@ -258,6 +271,7 @@ class Compiler(StringModule, InputModule):
         elif kind == "return":
             value_type, value = self.expression(node[1], scope, self.return_type)
             self.check(value_type, self.return_type, "return")
+            self.free_strings(scope, {})
             self.emit(f"ret {TYPES[value_type]} {value}")
             self.label(self.new("after"))
 
@@ -271,10 +285,18 @@ class Compiler(StringModule, InputModule):
             then, other, end = self.new("then"), self.new("else"), self.new("end")
             self.branch(node[1], scope, then, other)
 
+            before, after = set(self.moved), set()
+
             for label, inner in ((then, node[2]), (other, node[3])):
+                self.moved = set(before)
                 self.label(label)
                 self.statements(inner, scope)
                 self.emit(f"br label %{end}")
+
+                if not always_returns(inner):
+                    after |= self.moved
+
+            self.moved = after
             self.label(end)
 
         elif kind == "while":
@@ -282,8 +304,14 @@ class Compiler(StringModule, InputModule):
             self.emit(f"br label %{test}")
             self.label(test)
             self.branch(node[1], scope, loop, end)
+            before = set(self.moved)
             self.label(loop)
             self.statements(node[2], scope)
+
+            if not always_returns(node[2]):
+                self.check_loop_moves(scope, before)
+
+            self.moved = before
             self.emit(f"br label %{test}")
             self.label(end)
 
@@ -295,11 +323,18 @@ class Compiler(StringModule, InputModule):
             self.emit(f"br label %{test}")
             self.label(test)
             self.branch(condition, local, loop, end)
+            before = set(self.moved)
             self.label(loop)
             self.statements(inner, local)
             self.statement(step, local)
+
+            if not always_returns(inner):
+                self.check_loop_moves(local, before)
+
+            self.moved = before
             self.emit(f"br label %{test}")
             self.label(end)
+            self.free_strings(local, scope)
 
     def branch(self, condition, scope, if_true, if_false):
         value_type, value = self.expression(condition, scope)
@@ -320,6 +355,7 @@ class Compiler(StringModule, InputModule):
 
         if value_type == "str":
             self.emit(f"call i32 @puts(ptr {value})")
+            self.release(value)
 
         elif value_type in INTS:
             signed = value_type[0] == "i"
@@ -359,6 +395,13 @@ class Compiler(StringModule, InputModule):
         if kind == "string":
             return "str", self.literal(node[1])
 
+        if kind == "clone":
+            var_type = self.lookup(scope, node[1])[0]
+
+            if not var_type.startswith("str:"):
+                raise CompileError(t("only_strings", name=node[1]))
+            return "str", self.copy_text(self.text_of(node[1], scope))
+
         if kind == "convert":
             return self.convert(node[1], node[2], scope)
 
@@ -393,8 +436,7 @@ class Compiler(StringModule, InputModule):
                 raise CompileError(t("array_as_value", name=node[1]))
 
             if var_type.startswith("str:"):
-                self.sizes[pointer] = int(var_type[4:])
-                return "str", pointer
+                return "str", self.text_of(node[1], scope)
             return var_type, self.value(f"load {TYPES[var_type]}, ptr {pointer}")
         
         if kind == "call":
@@ -413,7 +455,8 @@ class Compiler(StringModule, InputModule):
             var_type, _, pointer = self.lookup(scope, node[1])
 
             if var_type.startswith("str:"):
-                return "i32", self.value(f"call i32 @characters(ptr {pointer})")
+                text = self.text_of(node[1], scope)
+                return "i32", self.value(f"call i32 @characters(ptr {text})")
 
             length = self.array(scope, node[1])[4]
             return "i32", self.value(f"load i32, ptr {length}")

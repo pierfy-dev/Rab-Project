@@ -358,10 +358,20 @@ hovers:
     "str": |
       **std::str — text**
 
-      Text up to 255 bytes, or the size you give. Join it with `+`.
+      Text of any length, with a single owner. `std::str[N]` has a fixed size. Join with `+`.
 
       ```rab
       open std::str[32] name = "Rab";
+      ```
+
+    "clone": |
+      **clone — copy of a string**
+
+      Makes a separate copy, so the original keeps its text.
+
+      ```rab
+      std::str a = "Rab";
+      std::str b = a.clone();
       ```
 
     "bool": |
@@ -976,10 +986,20 @@ hovers:
     "str": |
       **std::str — testo**
 
-      Testo fino a 255 byte, o alla dimensione indicata. Si unisce con `+`.
+      Testo di qualsiasi lunghezza, con un solo proprietario. `std::str[N]` ha dimensione fissa. Si unisce con `+`.
 
       ```rab
       open std::str[32] name = "Rab";
+      ```
+
+    "clone": |
+      **clone — copia di una stringa**
+
+      Crea una copia separata: l'originale tiene il suo testo.
+
+      ```rab
+      std::str a = "Rab";
+      std::str b = a.clone();
       ```
 
     "bool": |

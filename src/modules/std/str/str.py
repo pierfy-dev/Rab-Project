@@ -4,6 +4,8 @@
 #
 # std::str: strings, joining with + and comparisons.
 
+import math
+
 from rabc.common import (CompileError, FLOATS, INTS, MAX_ARRAY_BYTES, PRINT_INTEGER,
                          TYPES, string_constant, t)
 
@@ -34,6 +36,28 @@ done:
 }"""
 
 
+# copia un testo in memoria nuova
+#
+# ------ en
+#
+# copies a text into new memory
+COPY_TEXT = r"""define internal ptr @copy_text(ptr %source) {
+entry:
+  %length = call i64 @strlen(ptr %source)
+  %size = add i64 %length, 1
+  %memory = call ptr @malloc(i64 %size)
+  %failed = icmp eq ptr %memory, null
+  br i1 %failed, label %bad, label %good
+bad:
+  call i32 @puts(ptr @memory)
+  call void @exit(i32 101)
+  unreachable
+good:
+  call ptr @memmove(ptr %memory, ptr %source, i64 %size)
+  ret ptr %memory
+}"""
+
+
 class StringModule:
     def literal(self, text):
         name = self.new("s")
@@ -50,21 +74,124 @@ class StringModule:
         self.sizes[pointer] = size
         return pointer
 
+    def copy_text(self, source):
+        copy = self.value(f"call ptr @copy_text(ptr {source})")
+        self.sizes[copy] = math.inf
+        self.heap.add(copy)
+        return copy
+
+    def release(self, value):
+# libera un testo temporaneo dopo che è stato usato
+#
+# ------ en
+#
+# frees a temporary text after it has been used
+        if value in self.heap:
+            self.heap.discard(value)
+            self.emit(f"call void @free(ptr {value})")
+
+    def text_of(self, name, scope):
+        var_type, _, pointer = self.lookup(scope, name)
+
+        if var_type != "str:0":
+            self.sizes[pointer] = int(var_type[4:])
+            return pointer
+
+        if pointer in self.moved:
+            raise CompileError(t("was_moved", name=name))
+
+        text = self.value(f"load ptr, ptr {pointer}")
+        self.sizes[text] = math.inf
+        return text
+
+    def owned_value(self, expr, scope, target):
+# restituisce un testo che la variabile potrà possedere.
+# b = a sposta il testo: a non lo possiede più
+#
+# ------ en
+#
+# returns a text the variable can own.
+# b = a moves the text: a does not own it any more
+        if expr is not None and expr[0] == "variable":
+            var_type, _, source = self.lookup(scope, expr[1])
+
+            if var_type == "str:0":
+                text = self.text_of(expr[1], scope)
+                self.emit(f"store ptr null, ptr {source}")
+                self.moved.add(source)
+                return text
+
+        if expr is None:
+            value = self.literal("")
+        else:
+            value_type, value = self.expression(expr, scope)
+            self.check(value_type, "str", f"'{target}'")
+
+        if value not in self.heap:
+            value = self.copy_text(value)
+
+        self.heap.discard(value)
+        return value
+
+    def assign_string(self, node, scope):
+        _, name, expr = node
+        var_type, _, pointer = self.lookup(scope, name)
+
+        if var_type != "str:0":
+            value_type, value = self.expression(expr, scope)
+            self.check(value_type, "str", f"'{name}'")
+            self.copy_string(value, pointer, int(var_type[4:]))
+            self.release(value)
+            return
+
+        if expr[0] == "variable" and self.lookup(scope, expr[1])[2] == pointer:
+            self.text_of(name, scope)
+            return
+
+        value = self.owned_value(expr, scope, name)
+        self.replace_text(pointer, value)
+
+    def replace_text(self, pointer, value):
+        old = self.value(f"load ptr, ptr {pointer}")
+        self.emit(f"call void @free(ptr {old})")
+        self.emit(f"store ptr {value}, ptr {pointer}")
+        self.moved.discard(pointer)
+
+    def free_strings(self, scope, outer):
+        for name, (var_type, _, pointer) in scope.items():
+            if name not in outer and var_type == "str:0":
+                text = self.value(f"load ptr, ptr {pointer}")
+                self.emit(f"call void @free(ptr {text})")
+
+    def check_loop_moves(self, scope, before):
+        for name, (_, _, pointer) in scope.items():
+            if pointer in self.moved and pointer not in before:
+                raise CompileError(t("moved_in_loop", name=name))
+
     def declare_string(self, node, scope):
         _, mode, var_type, name, expr = node
 
         if name in scope:
             raise CompileError(t("name_used", name=name))
 
-        if expr is None:
-            value = self.literal("")
-        else:
-            value_type, value = self.expression(expr, scope)
-            self.check(value_type, "str", f"'{name}'")
-
         size = int(var_type[4:])
-        pointer = self.buffer(size)
-        self.copy_string(value, pointer, size)
+
+        if size == 0:
+            value = self.owned_value(expr, scope, name)
+            pointer = "%" + self.new("v")
+            self.allocas.append(f"  {pointer} = alloca ptr")
+            self.emit(f"store ptr {value}, ptr {pointer}")
+        else:
+            if expr is None:
+                value = self.literal("")
+            else:
+                value_type, value = self.expression(expr, scope)
+                self.check(value_type, "str", f"'{name}'")
+
+            pointer = self.buffer(size)
+            self.copy_string(value, pointer, size)
+            self.release(value)
+
         scope[name] = (var_type, mode, pointer)
 
     def copy_string(self, source, target, size):
@@ -116,20 +243,43 @@ class StringModule:
         self.emit(f"call void @integer_text(i128 {value}, i1 {negative}, ptr {pointer})")
         return pointer
 
+    def heap_buffer(self, parts):
+        total = "1"
+
+        for part in parts:
+            length = self.value(f"call i64 @strlen(ptr {part})")
+            total = self.value(f"add i64 {total}, {length}")
+
+        memory = self.value(f"call ptr @malloc(i64 {total})")
+        self.panic_if(self.value(f"icmp eq ptr {memory}, null"), "memory")
+        self.sizes[memory] = math.inf
+        self.heap.add(memory)
+        return memory
+
     def string_operation(self, kind, first, second):
         if kind == "+":
             parts = [self.as_text(*first), self.as_text(*second)]
-            result = self.buffer(sum(self.sizes[part] for part in parts))
+            size = sum(self.sizes[part] for part in parts)
+
+            if size == math.inf:
+                result = self.heap_buffer(parts)
+            else:
+                result = self.buffer(size)
             self.emit(f"store i8 0, ptr {result}")
 
             for part in parts:
                 self.value(f"call ptr @strcat(ptr {result}, ptr {part})")
+
+            for part in parts:
+                self.release(part)
             return "str", result
 
         if kind in ("==", "!="):
             self.check(second[0], first[0], kind)
             difference = self.value(f"call i32 @strcmp(ptr {first[1]}, ptr {second[1]})")
             operation = "eq" if kind == "==" else "ne"
+            self.release(first[1])
+            self.release(second[1])
             return "bool", self.value(f"icmp {operation} i32 {difference}, 0")
 
         raise CompileError(t("need_number", operator=kind, found="str"))
