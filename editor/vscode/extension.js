@@ -67,7 +67,7 @@ function provideHover(document, position) {
     word = "<-";
   } else {
     range = document.getWordRangeAtPosition(position,
-      /[A-Za-z_]\w*|<-|==|!=|<=|>=|\+\+|\+=|-=|&&|\|\||[-+*\/%<>=!]/);
+      /[A-Za-z_]\w*|<-|==|!=|<=|>=|\+\+|\+=|-=|&&|&|\|\||[-+*\/%<>=!]/);
     if (!range) return null;
     word = document.getText(range);
   }

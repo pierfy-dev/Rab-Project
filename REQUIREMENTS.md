@@ -65,6 +65,7 @@ npm install
 - Operazioni aritmetiche, confronto e logica.
 - Output tramite `print`.
 - `std::str` e `std::io::input`.
+- Ownership e borrowing per `std::str`.
 - Array a capacità fissa con `push`, `pop` e `length` (`length(a)` oppure `a.length()`).
 - Operatori `<=`, `>=`, `+=`, `-=`, `++`.
 - Conversioni tra tipi numerici.
@@ -73,7 +74,7 @@ npm install
 
 ## Limitazioni conosciute
 
-- Le stringhe non si possono ancora passare alle funzioni.
+- Le funzioni non possono ancora restituire stringhe.
 - Non sono presenti strutture dati definite dall'utente o puntatori.
 - Gli array non si possono passare alle funzioni.
 - Non sono presenti moduli o package.
@@ -153,6 +154,7 @@ npm install
 - Arithmetic, comparison and logical operations.
 - Output through `print`.
 - `std::str` and `std::io::input`.
+- Ownership and borrowing for `std::str`.
 - Fixed capacity arrays with `push`, `pop` and `length` (`length(a)` or `a.length()`).
 - `<=`, `>=`, `+=`, `-=`, `++` operators.
 - Conversions between numeric types.
@@ -161,7 +163,7 @@ npm install
 
 ## Known limitations
 
-- Strings cannot be passed to functions yet.
+- Functions cannot return strings yet.
 - User-defined data structures and pointers are not supported.
 - Arrays cannot be passed to functions.
 - Modules and packages are not supported.

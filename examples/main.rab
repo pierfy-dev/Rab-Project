@@ -35,6 +35,27 @@ bool is_even(i32 value) {
     return value % 2 == 0;
 };
 
+// & prende in prestito il testo: puo solo leggerlo.
+// & borrows the text: it can only read it.
+i32 show(&std::str text) {
+    print(text);
+    return length(text);
+};
+
+// &open prende in prestito il testo e puo modificarlo.
+// &open borrows the text and can change it.
+i32 add_mark(&open std::str text) {
+    text = text + "!";
+    return 0;
+};
+
+// Senza & la funzione diventa proprietaria del testo.
+// Without & the function becomes the owner of the text.
+i32 consume(std::str text) {
+    print("Consumed: " + text);
+    return 0;
+};
+
 i32 main() {
     // locked e il tipo predefinito: questi valori non possono cambiare.
     // locked is the default: these values cannot be reassigned.
@@ -121,6 +142,26 @@ i32 main() {
     std::io::input <- age;
     print("In a year: ");
     print(age + 1);
+
+    // std::str senza dimensione ha un solo proprietario.
+    // std::str without a size has exactly one owner.
+    open std::str word = "Rab";
+
+    // Prestito: word resta di main.
+    // Borrowing: word still belongs to main.
+    print(show(&word));
+    add_mark(&open word);
+    print(word);
+
+    // clone() crea una copia separata.
+    // clone() makes a separate copy.
+    std::str copy = word.clone();
+    consume(copy);
+
+    // Spostamento: dopo, word non si puo piu usare.
+    // Move: after this, word cannot be used any more.
+    std::str owner = word;
+    print(owner);
 
     return 0;
 };

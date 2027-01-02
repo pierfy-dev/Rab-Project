@@ -17,6 +17,20 @@ from .common import (ARITHMETIC, COMPARISONS, CompileError, FLOATS, FLOAT_OPERAT
 from .i18n import t
 from .parser import Node
 
+def has_call(node):
+# controlla se dentro un'espressione c'è una chiamata a funzione
+#
+# ------ en
+#
+# checks whether an expression contains a function call
+    if not isinstance(node, (tuple, list)):
+        return False
+
+    if node and node[0] == "call":
+        return True
+    return any(has_call(part) for part in node)
+
+
 class Compiler(StringModule, InputModule):
     def __init__(self):
         self.functions = {}
@@ -62,8 +76,14 @@ class Compiler(StringModule, InputModule):
         for node in functions:
             _, return_type, name, params, _ = node
 
-            if any(kind.startswith("str:") for kind in [return_type] + [p for p, _ in params]):
-                raise add_position(CompileError(t("string_in_function")), node)
+            if return_type.startswith("str:"):
+                raise add_position(CompileError(t("string_return")), node)
+
+            for kind_of_param, _ in params:
+                is_text = kind_of_param.startswith(("str:", "&"))
+
+                if is_text and kind_of_param.split()[-1].lstrip("&") != "str:0":
+                    raise add_position(CompileError(t("only_str_params")), node)
 
             if name in ("print", "length") or name in self.functions:
                 error = CompileError(t("bad_function_name", name=name))
@@ -155,6 +175,7 @@ class Compiler(StringModule, InputModule):
         self.return_type = return_type
         self.lines, self.allocas = [], []
         self.moved, self.heap = set(), set()
+        self.borrowed = set()
         scope, arguments = {}, []
 
         for var_type, param in params:
@@ -162,6 +183,12 @@ class Compiler(StringModule, InputModule):
                 raise CompileError(t("repeated_parameter", name=name, parameter=param))
             
             argument = "%" + self.new("a")
+
+            if var_type.startswith(("str:", "&")):
+                arguments.append(f"ptr {argument}")
+                self.string_parameter(scope, param, var_type, argument)
+                continue
+
             arguments.append(f"{TYPES[var_type]} {argument}")
             self.variable(scope, param, var_type, "locked", argument)
 
@@ -303,15 +330,16 @@ class Compiler(StringModule, InputModule):
             test, loop, end = self.new("test"), self.new("loop"), self.new("end")
             self.emit(f"br label %{test}")
             self.label(test)
-            self.branch(node[1], scope, loop, end)
             before = set(self.moved)
+            self.branch(node[1], scope, loop, end)
+            after_condition = set(self.moved)
             self.label(loop)
             self.statements(node[2], scope)
 
             if not always_returns(node[2]):
                 self.check_loop_moves(scope, before)
 
-            self.moved = before
+            self.moved = after_condition
             self.emit(f"br label %{test}")
             self.label(end)
 
@@ -322,8 +350,9 @@ class Compiler(StringModule, InputModule):
             test, loop, end = self.new("test"), self.new("loop"), self.new("end")
             self.emit(f"br label %{test}")
             self.label(test)
-            self.branch(condition, local, loop, end)
             before = set(self.moved)
+            self.branch(condition, local, loop, end)
+            after_condition = set(self.moved)
             self.label(loop)
             self.statements(inner, local)
             self.statement(step, local)
@@ -331,7 +360,7 @@ class Compiler(StringModule, InputModule):
             if not always_returns(inner):
                 self.check_loop_moves(local, before)
 
-            self.moved = before
+            self.moved = after_condition
             self.emit(f"br label %{test}")
             self.label(end)
             self.free_strings(local, scope)
@@ -394,6 +423,9 @@ class Compiler(StringModule, InputModule):
 
         if kind == "string":
             return "str", self.literal(node[1])
+
+        if kind == "borrow":
+            raise CompileError(t("borrow_only_call"))
 
         if kind == "clone":
             var_type = self.lookup(scope, node[1])[0]
@@ -479,6 +511,17 @@ class Compiler(StringModule, InputModule):
             left_type, left = self.expression(node[1], scope, right_type)
         else:
             left_type, left = self.expression(node[1], scope, hint)
+
+# se a destra c'è una chiamata, potrebbe cambiare o liberare il testo a sinistra:
+# ne teniamo una copia
+#
+# ------ en
+#
+# if there is a call on the right, it could change or free the text on the left:
+# we keep a copy of it
+            if left_type == "str" and left not in self.heap and has_call(node[2]):
+                left = self.copy_text(left)
+
             right_type, right = self.expression(node[2], scope, left_type)
 
         if "str" in (left_type, right_type):
@@ -787,12 +830,35 @@ class Compiler(StringModule, InputModule):
         if len(arguments) != len(wanted):
             raise CompileError(t("argument_count", name=name, count=len(wanted)))
         
-        values = []
+        self.check_borrows(arguments, wanted, scope)
+        values, lent = [], []
 
         for argument, wanted_type in zip(arguments, wanted):
+            if wanted_type.startswith("&"):
+                pointer = self.borrow(argument, wanted_type, name, scope)
+                lent.append((pointer, argument[2]))
+                values.append(f"ptr {pointer}")
+                continue
+
+            if argument[0] == "borrow":
+                raise CompileError(t("unwanted_borrow", name=name, variable=argument[2]))
+
+            if wanted_type == "str:0":
+                values.append(f"ptr {self.owned_value(argument, scope, name)}")
+                continue
+
             value_type, value = self.expression(argument, scope, wanted_type)
             self.check(value_type, wanted_type, t("argument_of", name=name))
             values.append(f"{TYPES[value_type]} {value}")
+
+# un testo prestato non può essere spostato da un altro argomento della stessa chiamata
+#
+# ------ en
+#
+# a lent text cannot be moved by another argument of the same call
+        for pointer, variable in lent:
+            if pointer in self.moved:
+                raise CompileError(t("borrow_conflict", name=variable))
 
         call = f"call {TYPES[return_type]} @rab_{name}({', '.join(values)})"
 

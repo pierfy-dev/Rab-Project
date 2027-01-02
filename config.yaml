@@ -602,6 +602,16 @@ hovers:
       bool big = 3 > 2;
       ```
 
+    "&": |
+      **& — borrow**
+
+      Lends a text to a function without giving it away. `&` only reads, `&open` can change it.
+
+      ```rab
+      show(&name);
+      add_mark(&open name);
+      ```
+
     "&&": |
       **&& — logical and**
 
@@ -1228,6 +1238,16 @@ hovers:
 
       ```rab
       bool big = 3 > 2;
+      ```
+
+    "&": |
+      **& — prestito**
+
+      Presta un testo a una funzione senza cederlo. `&` lo legge soltanto, `&open` può cambiarlo.
+
+      ```rab
+      show(&name);
+      add_mark(&open name);
       ```
 
     "&&": |

@@ -245,6 +245,50 @@ class CompilerTest(unittest.TestCase):
             with self.assertRaises(CompileError, msg=code):
                 run(INCLUDES + main(code))
 
+    def test_borrowing(self):
+        functions = (
+            "i32 show(&std::str text) { print(text); return length(text); };"
+            "i32 mark(&open std::str text) { text = text + \"!\"; return 1; };"
+            "i32 twice(&open std::str text) { mark(&open text); mark(&open text); show(&text); return 0; };"
+            "i32 both(&std::str a, &std::str b) { print(a + b); return 0; };"
+            "i32 take(std::str text) { if (length(text) > 2) { print(text); return 1; }; return 0; };"
+            "i32 read(&open std::str text) { std::io::input <- text; return 0; };")
+        code = INCLUDES + functions + main(
+            'open std::str name = "Rab"; show(&name); mark(&open name); print(name);'
+            'twice(&open name); both(&name, &name);'
+            'print(name + " " + mark(&open name)); print(name);'
+            'take(name.clone()); take("abc"); std::str[8] small = "fix"; take(small); print(small);'
+            'take(name); name = "di nuovo"; read(&open name); print(name);')
+        result = run(code, typed="ciao\n")
+        self.assertEqual(result.stdout.split("\n")[:-1],
+                         ["Rab", "Rab!", "Rab!!!", "Rab!!!Rab!!!", "Rab!!! 1", "Rab!!!!",
+                          "Rab!!!!", "abc", "fix", "fix", "Rab!!!!", "ciao"])
+
+    def test_borrow_errors(self):
+        functions = (
+            "i32 show(&std::str a) { return 0; };"
+            "i32 edit(&open std::str a) { return 0; };"
+            "i32 mix(&open std::str a, &std::str b) { return 0; };"
+            "i32 take(std::str a) { return 0; };"
+            "i32 keep(&std::str a, std::str b) { return 0; };")
+        start = 'open std::str x = "x"; std::str fixed = "y"; '
+        for code in ("show(x);", "edit(&x);", "show(&open x);", "edit(&open fixed);",
+                     "take(&x);", "mix(&open x, &x);", "keep(&x, x);", "keep(&x, take(x));",
+                     "take(x); show(&x);", "print(&x);", "open i32 n = 1; show(&n);",
+                     "while (take(x) == 0) { print(1); };",
+                     "for (open i32 i = 0; take(x) == i; i++) {};",
+                     "while (take(x) == 1) {}; print(x);"):
+            with self.assertRaises(CompileError, msg=code):
+                run(INCLUDES + functions + main(start + code))
+
+        for function in ("i32 bad(&std::str a) { std::str b = a; return 0; };",
+                         "i32 bad(&std::str a) { a = \"z\"; return 0; };",
+                         "i32 bad(std::str[4] a) { return 0; };",
+                         "i32 bad(&i32 a) { return 0; };",
+                         "std::str bad() { return \"z\"; };"):
+            with self.assertRaises(CompileError, msg=function):
+                run(INCLUDES + function + main(""))
+
     def test_missing_return(self):
         with self.assertRaises(CompileError):
             run("i32 main() { if (true) { return 0; }; };")

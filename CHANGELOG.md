@@ -4,6 +4,17 @@
 
 ## Italiano
 
+### 0.6.0-beta.1 - 02/01/2027
+
+#### Aggiunto
+
+- Borrowing per `std::str`: `&std::str` (solo lettura) e `&open std::str` (modifica).
+- Le stringhe si possono passare alle funzioni (senza `&` vengono spostate).
+
+#### Corretto
+
+- Una stringa spostata nella condizione di `while` o `for` ora dà errore di compilazione.
+
 ### 0.5.0-beta.1 - 01/01/2027
 
 #### Aggiunto
@@ -74,6 +85,17 @@ Prima versione beta pubblica.
 ---
 
 ## English
+
+### 0.6.0-beta.1 - 2027-01-02
+
+#### Added
+
+- Borrowing for `std::str`: `&std::str` (read only) and `&open std::str` (can change).
+- Strings can be passed to functions (without `&` they are moved).
+
+#### Fixed
+
+- A string moved inside a `while` or `for` condition is now a compile error.
 
 ### 0.5.0-beta.1 - 2027-01-01
 

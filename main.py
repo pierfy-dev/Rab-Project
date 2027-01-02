@@ -4,14 +4,14 @@
 #
 # @author: pierfy-dev
 # @project: RAB
-# @version: 0.5.0-beta.1
+# @version: 0.6.0-beta.1
 # @description: RAB programming language interpreter
 # @status: In development
 # @license: MIT
 #
 # @repository: https://github.com/pierfy-dev
 # @created: 31/12/2026
-# @last_update: 01/01/2027 [13:50 UTC]
+# @last_update: 02/01/2027 [00:26 UTC]
 #
 # ==================================================
 

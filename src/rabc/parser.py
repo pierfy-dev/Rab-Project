@@ -177,7 +177,7 @@ class Parser:
         return_type, name = self.type(), self.name()
         self.expect("(")
 
-        params = self.comma_list(lambda: (self.type(), self.name()))
+        params = self.comma_list(lambda: (self.parameter_type(), self.name()))
 
         body = self.block()
         self.expect(";")
@@ -194,6 +194,32 @@ class Parser:
                 items.append(item())
             self.expect(")")
         return items
+
+    def parameter_type(self):
+# &std::str prende in prestito un testo, &open std::str può anche cambiarlo
+#
+# ------ en
+#
+# &std::str borrows a text, &open std::str can also change it
+        if not self.accept("&"):
+            return self.type()
+        mark = "&open " if self.accept("open") else "&"
+
+        return mark + self.type()
+
+    def argument(self):
+# quando chiami una funzione scrivi &nome oppure &open nome per prestare
+#
+# ------ en
+#
+# when calling a function write &name or &open name to lend
+        start = self.peek()
+
+        if not self.accept("&"):
+            return self.expression()
+        mutable = bool(self.accept("open"))
+
+        return locate(("borrow", mutable, self.name()), start)
 
     def block(self):
 # legge un gruppo di istruzioni racchiuso tra parentesi graffe
@@ -298,7 +324,7 @@ class Parser:
                     locate((operator.text[0], current, amount), operator))
 
         if self.accept("("):
-            return ("call", name, self.comma_list(self.expression))
+            return ("call", name, self.comma_list(self.argument))
         self.error(t("or_call"))
 
     def full_input(self):
@@ -496,7 +522,7 @@ class Parser:
                 return ("length", array_name)
 
             if self.accept("("):
-                return ("call", name, self.comma_list(self.expression))
+                return ("call", name, self.comma_list(self.argument))
 
             if self.accept("["):
                 index = self.expression()

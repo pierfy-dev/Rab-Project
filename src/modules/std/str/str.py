@@ -116,6 +116,9 @@ class StringModule:
             var_type, _, source = self.lookup(scope, expr[1])
 
             if var_type == "str:0":
+                if source in self.borrowed:
+                    raise CompileError(t("move_borrowed", name=expr[1]))
+
                 text = self.text_of(expr[1], scope)
                 self.emit(f"store ptr null, ptr {source}")
                 self.moved.add(source)
@@ -159,7 +162,7 @@ class StringModule:
 
     def free_strings(self, scope, outer):
         for name, (var_type, _, pointer) in scope.items():
-            if name not in outer and var_type == "str:0":
+            if name not in outer and var_type == "str:0" and pointer not in self.borrowed:
                 text = self.value(f"load ptr, ptr {pointer}")
                 self.emit(f"call void @free(ptr {text})")
 
@@ -167,6 +170,77 @@ class StringModule:
         for name, (_, _, pointer) in scope.items():
             if pointer in self.moved and pointer not in before:
                 raise CompileError(t("moved_in_loop", name=name))
+
+    def string_parameter(self, scope, name, kind, argument):
+# senza & la funzione diventa proprietaria del testo e lo libera.
+# Con & riceve l'indirizzo della variabile di chi chiama, e non lo libera
+#
+# ------ en
+#
+# without & the function owns the text and frees it.
+# With & it gets the address of the caller's variable, and does not free it
+        if kind.startswith("&"):
+            mode = "open" if kind.startswith("&open ") else "locked"
+            self.borrowed.add(argument)
+            scope[name] = ("str:0", mode, argument)
+            return
+
+        pointer = "%" + self.new("v")
+        self.allocas.append(f"  {pointer} = alloca ptr")
+        self.emit(f"store ptr {argument}, ptr {pointer}")
+        scope[name] = ("str:0", "locked", pointer)
+
+    def check_borrows(self, arguments, wanted, scope):
+# nella stessa chiamata: tanti lettori insieme, oppure un solo che modifica.
+# Non si può prestare e spostare lo stesso testo
+#
+# ------ en
+#
+# in the same call: many readers together, or one single writer.
+# The same text cannot be both lent and moved
+        used = {}
+
+        for argument, wanted_type in zip(arguments, wanted):
+            if argument[0] == "borrow":
+                name, how = argument[2], "write" if argument[1] else "read"
+            elif argument[0] == "variable" and wanted_type == "str:0":
+                name, how = argument[1], "move"
+            else:
+                continue
+
+            var_type, _, pointer = self.lookup(scope, name)
+
+            if var_type != "str:0":
+                continue
+
+            if pointer in used and (how != "read" or used[pointer] != "read"):
+                raise CompileError(t("borrow_conflict", name=name))
+            used[pointer] = how
+
+    def borrow(self, argument, wanted, function, scope):
+# controlla il prestito e restituisce l'indirizzo della variabile prestata
+#
+# ------ en
+#
+# checks the borrow and returns the address of the lent variable
+        mutable = wanted.startswith("&open ")
+
+        if argument[0] != "borrow" or argument[1] != mutable:
+            mark = "&open" if mutable else "&"
+            raise CompileError(t("needs_borrow", name=function, mark=mark))
+
+        name = argument[2]
+        var_type, mode, pointer = self.lookup(scope, name)
+
+        if var_type != "str:0":
+            raise CompileError(t("only_str_params"))
+
+        if mutable and mode != "open":
+            raise CompileError(t("borrow_locked", name=name))
+
+        if pointer in self.moved:
+            raise CompileError(t("was_moved", name=name))
+        return pointer
 
     def declare_string(self, node, scope):
         _, mode, var_type, name, expr = node

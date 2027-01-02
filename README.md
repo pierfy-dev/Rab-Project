@@ -6,7 +6,7 @@
 
 Rab è un linguaggio di programmazione sperimentale, compilato in codice nativo tramite LLVM. Ha una sintassi vicina al C++ e punta a velocità e sicurezza. Il compilatore è scritto in Python.
 
-> **Stato:** beta 0.5.0-beta.1. La sintassi può cambiare e non ci sono garanzie di sicurezza. Non usarlo per software importante.
+> **Stato:** beta 0.6.0-beta.1. La sintassi può cambiare e non ci sono garanzie di sicurezza. Non usarlo per software importante.
 
 ### Requisiti
 
@@ -124,6 +124,32 @@ print(a);                 // errore: a non lo possiede più
 std::str c = b.clone();   // due testi separati
 ```
 
+**Borrowing**
+
+Una funzione può prendere un testo in prestito: `&std::str` lo legge soltanto, `&open std::str` può anche cambiarlo (la variabile deve essere `open`). Chi chiama scrive `&nome` oppure `&open nome`. Senza `&` il testo viene spostato nella funzione, come con `b = a`.
+
+```cpp
+i32 show(&std::str text) {            // prende in prestito, solo lettura
+    print(text);
+    return 0;
+};
+
+i32 add_mark(&open std::str text) {   // in prestito, può modificare
+    text = text + "!";
+    return 0;
+};
+
+i32 main() {
+    open std::str name = "Rab";
+    show(&name);
+    add_mark(&open name);
+    print(name);                      // Rab!  (è ancora tua)
+    return 0;
+};
+```
+
+Nella stessa chiamata una variabile può essere letta da più prestiti, ma se è prestata con `&open` (o spostata) non può comparire altre volte. Per ora si prestano solo le `std::str` senza dimensione, e le funzioni non possono ancora restituire stringhe.
+
 **Operatori**, dalla priorità più bassa: `||`, poi `&&`, `== !=`, `< > <= >=`, `+ -`, `* / %`, infine `!` e `-` davanti a un valore.
 
 **Istruzioni:** `if` / `else if` / `else`, `while`, `for (inizio; condizione; passo)`, `return`, `print(valore)`.
@@ -180,7 +206,7 @@ rab/
 
 ### Limiti attuali
 
-- Mancano `struct`, borrowing e moduli.
+- Mancano `struct` e moduli propri.
 - La ricorsione troppo profonda non è controllata.
 
 ### Licenza
@@ -193,7 +219,7 @@ MIT License — vedi LICENSE.
 
 Rab is an experimental programming language, compiled to native code through LLVM. Its syntax is close to C++ and it aims for speed and safety. The compiler is written in Python.
 
-> **Status:** beta 0.5.0-beta.1. The syntax may change and there are no safety guarantees. Do not use it for important software.
+> **Status:** beta 0.6.0-beta.1. The syntax may change and there are no safety guarantees. Do not use it for important software.
 
 ### Requirements
 
@@ -311,6 +337,32 @@ print(a);                 // error: a does not own it any more
 std::str c = b.clone();   // two separate texts
 ```
 
+**Borrowing**
+
+A function can borrow a text: `&std::str` only reads it, `&open std::str` can also change it (the variable must be `open`). The caller writes `&name` or `&open name`. Without `&` the text is moved into the function, as with `b = a`.
+
+```cpp
+i32 show(&std::str text) {            // borrows, read only
+    print(text);
+    return 0;
+};
+
+i32 add_mark(&open std::str text) {   // borrows, can change it
+    text = text + "!";
+    return 0;
+};
+
+i32 main() {
+    open std::str name = "Rab";
+    show(&name);
+    add_mark(&open name);
+    print(name);                      // Rab!  (still yours)
+    return 0;
+};
+```
+
+In one call a variable can be read through several borrows, but if it is lent with `&open` (or moved) it cannot appear again. For now only `std::str` without a size can be borrowed, and functions cannot return strings yet.
+
 **Operators**, from lowest precedence: `||`, then `&&`, `== !=`, `< > <= >=`, `+ -`, `* / %`, and finally `!` and `-` in front of a value.
 
 **Statements:** `if` / `else if` / `else`, `while`, `for (start; condition; step)`, `return`, `print(value)`.
@@ -367,7 +419,7 @@ rab/
 
 ### Current limitations
 
-- No `struct`, borrowing or modules yet.
+- No `struct` or user modules yet.
 - Very deep recursion is not checked.
 
 ### License
